@@ -12,7 +12,7 @@ from langchain_core.documents import Document
 from langchain_core.language_models import BaseChatModel
 from langgraph.graph import END, StateGraph
 
-from aicommon.jsonutil import parse_json
+from aicommon.jsonutil import parse_json, text_of
 from aicommon.vectorstore import rerank
 
 PLANNER_PROMPT = """You plan how to answer a banking-policy question.
@@ -55,10 +55,10 @@ def build_graph(llm: BaseChatModel, store, k: int = 10, top_n: int = 4):
         docs = state.get("documents", [])
         if not state.get("needs_retrieval", True):
             msg = llm.invoke(f"Reply briefly and politely: {state['question']}")
-            return {"answer": msg.content, "sources": []}
+            return {"answer": text_of(msg), "sources": []}
         context = "\n\n".join(f"[{d.metadata.get('source')}] {d.page_content}" for d in docs)
         msg = llm.invoke(RESPONDER_PROMPT.format(context=context, question=state["question"]))
-        return {"answer": msg.content,
+        return {"answer": text_of(msg),
                 "sources": sorted({d.metadata.get("source", "") for d in docs})}
 
     g = StateGraph(RAGState)

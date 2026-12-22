@@ -26,3 +26,15 @@ def test_audit_chain(tmp_path):
     lines = (tmp_path / "a.jsonl").read_text().splitlines()
     (tmp_path / "a.jsonl").write_text(lines[0].replace("u1", "evil") + "\n" + lines[1] + "\n")
     assert not AuditLogger(str(tmp_path / "a.jsonl")).verify()
+
+
+def test_text_of_handles_string_and_gemini3_parts():
+    from types import SimpleNamespace
+
+    from aicommon.jsonutil import parse_json, text_of
+
+    assert text_of(SimpleNamespace(content="plain")) == "plain"
+    parts = [{"type": "text", "text": '{"ok": '}, {"type": "thinking", "thinking": "x"},
+             {"type": "text", "text": "true}", "thought_signature": "sig"}]
+    assert text_of(SimpleNamespace(content=parts)) == '{"ok": true}'
+    assert parse_json(SimpleNamespace(content=parts)) == {"ok": True}

@@ -1,0 +1,35 @@
+name: p01-tests
+
+on:
+  push:
+    paths:
+      - "projects/p01-gcp-agentic-rag-security/**"
+      - "libs/**"
+      - ".github/workflows/p01.yml"
+  pull_request:
+    paths:
+      - "projects/p01-gcp-agentic-rag-security/**"
+      - "libs/**"
+      - ".github/workflows/p01.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install
+        run: pip install -e "libs/aicommon[openai]" -r projects/p01-gcp-agentic-rag-security/requirements.txt pytest
+      - name: Shared library tests
+        run: python -m pytest -q libs/aicommon/tests
+      - name: p01 tests (offline – fake LLM, in-memory Qdrant, no keys)
+        working-directory: projects/p01-gcp-agentic-rag-security
+        run: PYTHONPATH=. python -m pytest -q tests

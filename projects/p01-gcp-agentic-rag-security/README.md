@@ -1,12 +1,78 @@
 # P01 · Agentic RAG on GCP + LLM Security
 
+[![p01 tests](https://github.com/rsreddy-chereddy/genai-portfolio/actions/workflows/p01.yml/badge.svg)](https://github.com/rsreddy-chereddy/genai-portfolio/actions/workflows/p01.yml)
+
 A cited policy assistant for bank operations and branch staff, with security controls around the model and an audit trail for every answer.
 
 ## Problem
 Branch and operations staff answer customer questions on card disputes and KYC refresh by searching long policy documents, and a wrong answer is a compliance risk. This assistant answers in plain language **only from the bank's own policies**, cites the source document, refuses unsafe requests, and replaces any answer it cannot verify against the policy text. Every decision is written to a tamper-evident audit log for review.
 
 ## Architecture
-> Diagram coming next (Mermaid).
+Drawn in [C4](https://c4model.com) style. Why Qdrant: [ADR-0001](../../docs/adr/0001-p01-vector-store-qdrant.md).
+
+### Level 1: system context
+```mermaid
+flowchart TB
+    staff["<b>Branch / operations staff</b><br/>[Person]<br/>Asks policy questions"]
+    owner["<b>Operator</b><br/>[Person]<br/>Loads policies, reviews audit log"]
+    sys["<b>Bank Policy Assistant (p01)</b><br/>[Software system]<br/>Answers only from bank policies,<br/>with sources, guardrails and audit"]
+    vertex["<b>Vertex AI</b><br/>[External system]<br/>Gemini chat model and embeddings"]
+    qdrant["<b>Qdrant Cloud</b><br/>[External system]<br/>Vector search over policy chunks"]
+
+    staff -->|"Asks a question,<br/>gets a cited answer"| sys
+    owner -->|"Ingests policy documents"| sys
+    sys -->|"Plans, answers, judges, embeds"| vertex
+    sys -->|"Stores and searches chunks"| qdrant
+
+    classDef person fill:#08427b,color:#fff,stroke:#052e56
+    classDef system fill:#1168bd,color:#fff,stroke:#0b4884
+    classDef ext fill:#6b6b6b,color:#fff,stroke:#4a4a4a
+    class staff,owner person
+    class sys system
+    class vertex,qdrant ext
+```
+
+### Level 2: containers
+```mermaid
+flowchart TB
+    staff["<b>Branch / operations staff</b><br/>[Person]"]
+    owner["<b>Operator</b><br/>[Person]"]
+
+    subgraph local["Run locally today"]
+        ui["<b>Chat UI</b><br/>[Streamlit]"]
+        ingest["<b>Ingestion job</b><br/>[Python CLI]<br/>Load, chunk, embed"]
+    end
+
+    subgraph gcp["GCP project"]
+        api["<b>Policy API</b><br/>[FastAPI + LangGraph on Cloud Run, private]<br/>Input rails, planner, retriever, FlashRank,<br/>responder, output rails, groundedness judge"]
+        audit[("<b>Audit log</b><br/>[Hash-chained JSONL in /tmp]<br/>Per instance, lost on restart")]
+        secret["<b>Secret Manager</b><br/>Qdrant API key"]
+        gcs[("<b>Policy bucket</b><br/>[Cloud Storage, optional]")]
+        vertex["<b>Vertex AI</b><br/>Gemini + text embeddings"]
+    end
+
+    qdrant[("<b>Qdrant Cloud</b><br/>[Vector database]<br/>Collection: bank_policies")]
+
+    staff -->|"Browser"| ui
+    ui -->|"POST /ask, JSON<br/>(to a local copy of the API)"| api
+    owner -->|"Runs"| ingest
+    gcs -.->|"Reads policies"| ingest
+    ingest -->|"Embeds chunks, HTTPS"| vertex
+    ingest -->|"Writes vectors, HTTPS"| qdrant
+    api -->|"Top-10 search, HTTPS"| qdrant
+    api -->|"Embeds query; plan, answer, judge, HTTPS"| vertex
+    api -->|"Appends every decision"| audit
+    secret -->|"Injected at deploy"| api
+
+    classDef person fill:#08427b,color:#fff,stroke:#052e56
+    classDef cont fill:#1168bd,color:#fff,stroke:#0b4884
+    classDef ext fill:#6b6b6b,color:#fff,stroke:#4a4a4a
+    class staff,owner person
+    class ui,ingest,api,audit,gcs cont
+    class vertex,qdrant,secret ext
+```
+
+### Request flow
 
 ```
 policy docs (local / GCS) → chunk + embed (Vertex AI) → Qdrant

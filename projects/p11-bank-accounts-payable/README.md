@@ -1,22 +1,30 @@
-# P11 · Bank Accounts Payable AI Governed System
+# P11 · Governed Accounts Payable for a Bank
 
-The LLM only **reads** invoices (extraction → strict Pydantic schema → totals check). Every decision
-is deterministic and governed: vendor master + bank-detail-change fraud check, duplicate check,
-3-way match (PO/GRN/invoice, 2% price tolerance), **OPA** approval routing (auto ≤ ₹1L if clean,
-AP manager ≤ ₹10L, CFO above, fraud review on any flag) with **segregation of duties**, **Keycloak**
-roles, **Vault** secrets, **LiteLLM** model governance (aliases, fallback, budget), hash-chained audit
-log with a verify endpoint, and LLM explanations built only from recorded facts.
+An invoice-processing service for a bank's accounts-payable team, where the LLM only reads invoices and every payment decision is made by rules, policy and named people.
 
-```bash
-cp .env.example .env
-docker compose -f projects/p11-bank-accounts-payable/docker-compose.yml up --build      # repo root
-TOKEN=$(curl -s -d client_id=ap-api -d username=clerk1 -d password=clerk1-dev -d grant_type=password \
-  http://localhost:8081/realms/bank/protocol/openid-connect/token | jq -r .access_token)
-curl -X POST localhost:8080/invoices -H "Authorization: Bearer $TOKEN" -F file=@projects/p11-bank-accounts-payable/sample_invoice.txt
-curl localhost:8080/invoices -H "Authorization: Bearer $TOKEN"
-# approve as mgr2 (a different user from the submitter), verify the audit chain as auditor1
-curl localhost:8080/audit/verify -H "Authorization: Bearer $AUDITOR_TOKEN"
-opa test policy/ -v ; PYTHONPATH=. pytest -q tests       # offline unit tests (no Keycloak/OPA needed)
-AUTH_MODE=dev uvicorn app.api:app --port 8080            # local API without Keycloak: send X-Dev-User / X-Dev-Roles
-docker compose -f projects/p11-bank-accounts-payable/docker-compose.yml down -v
-```
+## Problem
+A bank's accounts-payable team keys in hundreds of supplier invoices a month, matches each one to a purchase order and goods receipt, and routes it for approval by amount. Errors are expensive: duplicate payments, invoices billed above the PO price, and bank-detail-change fraud, where a fake invoice asks for payment to a new account. Auditors also expect approval thresholds, segregation of duties (no one approves their own invoice) and a full audit trail. This system automates the reading and checking, and leaves the decisions to policy and people.
+
+## Architecture
+> _Diagram: to add (invoice in → extraction → policy checks → approval routing → human approval → payment instruction → audit log)._
+
+## Stack
+> _To add._
+
+## Run locally
+> _To add: offline tests, then the full governed stack._
+
+## Security and financial controls
+> _To add._
+
+## Evaluation
+> _To add: what the tests prove._
+
+## Deployment
+> _To add._
+
+## Known limits
+> _To add._
+
+## What I'd improve
+> _To add._

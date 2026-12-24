@@ -6,6 +6,7 @@ import uuid
 from dataclasses import asdict
 
 from aicommon import AuditLogger, Guardrails
+from aicommon.jsonutil import text_of
 
 from .controls import run_controls
 from .extract import ExtractionError, extract_invoice
@@ -65,9 +66,9 @@ class APService:
 
     def explain(self, cid: str) -> str:
         c = self.cases[cid]
-        return self.llm.invoke("Explain to an AP manager, in 3 bullet points, why this invoice is in its current "
+        return text_of(self.llm.invoke("Explain to an AP manager, in 3 bullet points, why this invoice is in its current "
                                f"state. Use only these facts: status={c['status']}, controls={c.get('controls')}, "
-                               f"required_role={c.get('required_role')}").content
+                               f"required_role={c.get('required_role')}"))
 
     def _schedule(self, case: dict, by: str):
         case["payment"] = {"batch": "NEFT-NEXT", "scheduled_by": by}   # hand-off to the payments system

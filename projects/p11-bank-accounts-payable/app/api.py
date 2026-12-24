@@ -65,7 +65,11 @@ def decide(cid: str, d: Decision, user: dict = Depends(current_user)):
 
 @app.get("/invoices/{cid}/explain")
 def explain(cid: str, user: dict = Depends(current_user)):
-    return {"explanation": svc().explain(cid)}
+    require(user, "ap_clerk", "ap_manager", "cfo", "auditor", "fraud_review")
+    try:
+        return {"explanation": svc().explain(cid)}
+    except KeyError:
+        raise HTTPException(404)
 
 
 @app.get("/audit/verify")

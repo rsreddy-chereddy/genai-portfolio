@@ -1,0 +1,40 @@
+name: p11-tests
+
+on:
+  push:
+    paths:
+      - "projects/p11-bank-accounts-payable/**"
+      - "libs/**"
+      - ".github/workflows/p11.yml"
+  pull_request:
+    paths:
+      - "projects/p11-bank-accounts-payable/**"
+      - "libs/**"
+      - ".github/workflows/p11.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install
+        run: pip install -e "libs/aicommon[openai]" -r projects/p11-bank-accounts-payable/requirements.txt pytest
+      - name: Shared library tests
+        run: python -m pytest -q libs/aicommon/tests
+      - name: p11 tests (offline – fake LLM, no keys)
+        working-directory: projects/p11-bank-accounts-payable
+        run: PYTHONPATH=. python -m pytest -q tests
+      - uses: open-policy-agent/setup-opa@v2
+        with:
+          version: latest
+      - name: OPA policy tests (approval thresholds, segregation of duties)
+        run: opa test projects/p11-bank-accounts-payable/policy -v

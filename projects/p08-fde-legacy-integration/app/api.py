@@ -14,6 +14,7 @@ from langchain_core.messages import HumanMessage, ToolMessage
 from pydantic import BaseModel, Field
 
 from aicommon import Guardrails, get_chat_model
+from aicommon.jsonutil import text_of
 
 from .adapter import LegacyOMSAdapter
 from .agent import build_agent
@@ -68,7 +69,7 @@ def chat(body: Chat, x_customer_id: str = Header(...)):
     msgs = out["messages"]
     THREADS[body.thread_id] = msgs[-20:]
     tools = [m.name for m in msgs[len(history):] if isinstance(m, ToolMessage)]
-    reply = rails.check_output(msgs[-1].content).text
+    reply = rails.check_output(text_of(msgs[-1])).text
     _log({"ts": time.time(), "thread": body.thread_id, "customer": x_customer_id, "user": g.text,
           "reply": reply, "tools": tools, "latency_ms": int((time.perf_counter() - t0) * 1000)})
     return {"reply": reply, "tools_used": tools}

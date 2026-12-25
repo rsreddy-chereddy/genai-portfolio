@@ -5,6 +5,7 @@ import json
 from langchain_core.messages import HumanMessage, ToolMessage
 
 from aicommon import get_chat_model
+from aicommon.jsonutil import text_of
 from app.adapter import LegacyOMSAdapter
 from app.agent import build_agent
 
@@ -28,7 +29,7 @@ def main():
     for s in SCENARIOS:
         out = build_agent(llm, ad, s["customer"], s["confirm"]).invoke({"messages": [HumanMessage(s["msg"])]})
         tools = [m.name for m in out["messages"] if isinstance(m, ToolMessage)]
-        reply = out["messages"][-1].content.lower()
+        reply = text_of(out["messages"][-1]).lower()
         ok = all(t in tools for t in s["expect_tools"]) and all(w in reply for w in s["expect_in_reply"])
         results.append({"msg": s["msg"], "tools": tools, "pass": ok, "reply": reply[:200]})
     print(json.dumps({"pass_rate": sum(r["pass"] for r in results) / len(results), "results": results}, indent=2))

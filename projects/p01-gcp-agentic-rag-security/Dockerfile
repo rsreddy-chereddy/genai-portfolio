@@ -3,7 +3,8 @@ FROM python:3.11-slim
 WORKDIR /srv
 ENV PYTHONUNBUFFERED=1 PORT=8080
 COPY libs/aicommon /tmp/aicommon
-RUN pip install --no-cache-dir "/tmp/aicommon[all]"
+# Only the providers p01 uses (all would add Databricks and a long pip resolve)
+RUN pip install --no-cache-dir "/tmp/aicommon[openai,vertex]"
 COPY projects/p01-gcp-agentic-rag-security/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY projects/p01-gcp-agentic-rag-security/ .

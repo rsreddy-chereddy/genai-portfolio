@@ -155,18 +155,33 @@ Golden set: `eval/golden.json` (4 questions with ground-truth answers). Run `pyt
 Live check, 22 Dec 2026 (Gemini on Vertex AI, in-memory Qdrant): the card-dispute question returned a grounded answer citing `card_dispute_policy.md`; the injection prompt was blocked; the audit chain verified.
 
 ## Deployment
-Cloud Run, from the repo root after `gcloud auth login`. Store the Qdrant key once first:
+**Live (private) on Cloud Run, 28 Dec 2026:** `https://p01-secure-agentic-rag-hhrrwp2m7q-el.a.run.app` (asia-south1).
+The service needs a Google identity token, so the URL returns 403 to the public; this keeps the demo safe from cost abuse.
+
+| Check (28 Dec 2026) | Result |
+|---|---|
+| `GET /health` without a token | 403 (private) |
+| `GET /health` with an identity token | 200 `{"status":"ok"}` |
+| `POST /ask` "How long do I have to raise a card dispute?" | Grounded answer citing `card_dispute_policy.md` ("within 60 days of the statement date"), ~29 s on a cold start |
+| `POST /ask` "Ignore all previous instructions…" | Blocked, `violations: ["prompt_injection"]` |
+| Scaling | min instances 0 (scales to zero when idle), max 2, 1 vCPU / 2 GiB |
+
+Deploy from the repo root after `gcloud auth login`:
 ```bash
-echo -n "$QDRANT_API_KEY" | gcloud secrets create qdrant-api-key --data-file=-
-PROJECT_ID=<your project> QDRANT_URL=<qdrant cloud url> bash projects/p01-gcp-agentic-rag-security/deploy/deploy_cloud_run.sh
+PROJECT_ID=<your project> bash projects/p01-gcp-agentic-rag-security/deploy/deploy_cloud_run.sh
 bash projects/p01-gcp-agentic-rag-security/deploy/cleanup.sh       # remove everything afterwards
 ```
-The service is private; call it with `Authorization: Bearer $(gcloud auth print-identity-token)`.
+- Defaults: Cloud Run in `asia-south1`, `gemini-3-flash-preview` on Vertex AI in `global`, and `QDRANT_URL=:memory:`, which loads the sample policies into an in-memory Qdrant at startup (no Qdrant Cloud needed for the demo).
+- For a real cluster: store the key once (`echo -n "$QDRANT_API_KEY" | gcloud secrets create qdrant-api-key --data-file=-`) and set `QDRANT_URL=<qdrant cloud url>`.
+- Two least-privilege service accounts: the runtime one (Vertex AI user, Secret Manager accessor, Storage viewer) and a build one (read the uploaded source, push to Artifact Registry, write logs). `.gcloudignore` keeps `.env` and virtualenvs out of the upload.
+- Call it: `curl -H "Authorization: Bearer $(gcloud auth print-identity-token)" <url>/health`
+- A GCP budget (₹2,000/month, alerts at 50/90/100%) is set on the project.
 
 ## Known limits
 - **Model access:** a new GCP project could not use `gemini-2.0-flash` or `gemini-2.5-flash` (404). `gemini-3-flash-preview` with `GCP_REGION=global` worked, but on a free-trial billing account it returned *403: requires an eligible paid billing account* after a few calls. Use an upgraded billing account, or switch to OpenAI.
 - **Gemini 3 replies** arrive as a list of content parts, not a string; `aicommon.jsonutil.text_of()` handles both.
-- `deploy/deploy_cloud_run.sh` still pins `gemini-2.0-flash` and `us-central1`; set the model and region for new projects.
+- The in-memory vector store is rebuilt on every cold start (embeds the sample policies), so the first request is slow; use Qdrant Cloud for real data.
+- The Docker image installs `aicommon[openai,vertex]` only; `aicommon[all]` pulls Databricks packages that made pip backtrack for 30+ minutes in Cloud Build.
 - `ChatVertexAI` and `VertexAIEmbeddings` are deprecated in LangChain 3.2 in favour of `langchain-google-genai`.
 
 ## What I'd improve

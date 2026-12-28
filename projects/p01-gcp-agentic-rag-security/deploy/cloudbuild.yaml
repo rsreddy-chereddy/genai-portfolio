@@ -1,0 +1,7 @@
+# Used by deploy_cloud_run.sh: gcloud builds submit . --config=.../cloudbuild.yaml --substitutions=_IMAGE=...
+steps:
+- name: gcr.io/cloud-builders/docker
+  args: [build, -f, projects/p01-gcp-agentic-rag-security/Dockerfile, -t, '${_IMAGE}', .]
+images: ['${_IMAGE}']
+options:
+  logging: CLOUD_LOGGING_ONLY

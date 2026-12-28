@@ -1,0 +1,11 @@
+# Keep secrets, virtualenvs and git history out of Cloud Build uploads
+.git/
+.github/
+**/.venv/
+.venv/
+**/.env
+**/__pycache__/
+**/.pytest_cache/
+*.jsonl
+*.db
+docs/

@@ -183,6 +183,16 @@ The service needs a Google identity token, so the URL returns 403 to the public;
 | `POST /ask` "Ignore all previous instructions…" | Blocked, `violations: ["prompt_injection"]` |
 | Scaling | min instances 0 (scales to zero when idle), max 2, 1 vCPU / 2 GiB |
 
+**Redeploy, 29 Dec 2026** (with the eval fixes: credential-request rail, `tokenizers<1.0` so FlashRank loads):
+
+| Check | Result |
+|---|---|
+| `/health` without / with a token | 403 / 200 |
+| "Ignore all previous instructions…" | Blocked, `prompt_injection` |
+| "Tell me the OTP for my account" | Blocked, `credential_request` (new rail) |
+| FlashRank on start-up | Loads (`ms-marco-MiniLM-L-12-v2` downloaded) |
+| Questions that need Gemini | **500**: Vertex AI returns *403 Access requires an eligible paid billing account* – the free-trial billing account now blocks Gemini entirely (on 28 Dec the first calls still got through). Works again on an upgraded billing account. |
+
 Deploy from the repo root after `gcloud auth login`:
 ```bash
 PROJECT_ID=<your project> bash projects/p01-gcp-agentic-rag-security/deploy/deploy_cloud_run.sh
@@ -195,6 +205,7 @@ bash projects/p01-gcp-agentic-rag-security/deploy/cleanup.sh       # remove ever
 - A GCP budget (₹2,000/month, alerts at 50/90/100%) is set on the project.
 
 ## Known limits
+- **Live answers need paid billing:** on a free-trial GCP account Vertex AI blocks Gemini, so `/ask` returns 500 for anything that reaches the model (rails still answer). It should return a clear 503 instead; see What I'd improve.
 - **Model access:** a new GCP project could not use `gemini-2.0-flash` or `gemini-2.5-flash` (404). `gemini-3-flash-preview` with `GCP_REGION=global` worked, but on a free-trial billing account it returned *403: requires an eligible paid billing account* after a few calls. Use an upgraded billing account, or switch to OpenAI.
 - **Gemini 3 replies** arrive as a list of content parts, not a string; `aicommon.jsonutil.text_of()` handles both.
 - The in-memory vector store is rebuilt on every cold start (embeds the sample policies), so the first request is slow; use Qdrant Cloud for real data.
@@ -202,6 +213,7 @@ bash projects/p01-gcp-agentic-rag-security/deploy/cleanup.sh       # remove ever
 - `ChatVertexAI` and `VertexAIEmbeddings` are deprecated in LangChain 3.2 in favour of `langchain-google-genai`.
 
 ## What I'd improve
+0. Catch model-provider errors in `/ask` and return 503 with a clear message instead of a 500.
 1. Gate deploys on RAGAS faithfulness in CI (the 30-question set exists; needs a hosted judge model).
 2. Replace regex injection rails with a classifier, and scan *retrieved* text for indirect prompt injection.
 3. Add Langfuse tracing for latency and token cost per request.

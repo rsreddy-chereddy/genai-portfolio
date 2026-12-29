@@ -146,15 +146,25 @@ To use OpenAI instead of Vertex AI, set `LLM_PROVIDER=openai`, `LLM_MODEL=gpt-4o
 **Set:** `eval/questions.jsonl`, 30 questions over 7 sample bank policies in `data/sample/`: 15 simple factual, 10 multi-step (combine two rules or apply a threshold), 5 that must be refused (2 out of scope, 3 prompt-injection attempts). Each row has the question, a ground-truth answer and the source policy.
 **Run:** `python -m eval.ragas_eval` sends every question through the full secured pipeline (input rails → planner → retrieval + re-rank → responder → groundedness check), scores the 25 answerable ones with RAGAS and the 5 refusals as pass/fail, and writes `eval/results.csv` (one row per question).
 
-**Results, 29 Dec 2026.** Run locally on Ollama (`gemma4` for answers and as the RAGAS judge, `nomic-embed-text` for embeddings) because the Vertex AI free trial blocks Gemini after a few calls. Scores from a local judge are indicative, not comparable with a GPT-4-class judge.
+**Results, 29 Dec 2026.** Run locally on Ollama (`gemma4` for answers and as the RAGAS judge, `nomic-embed-text` for embeddings) because the Vertex AI free trial blocks Gemini. Scores from a local judge are indicative, not comparable with a GPT-4-class judge.
+
+| All 25 answerable questions | Run 1 (re-ranker silently broken) | **Run 2 (after the fixes below)** |
+|---|---|---|
+| Faithfulness | 0.83 | **0.87** |
+| Answer relevancy | 0.81 | **0.80** |
+| Context precision | 0.96 | **1.00** |
+| Context recall | 0.92 | **0.98** |
+| Refusals correct (5) | 5/5 | **5/5** |
+| Answerable wrongly refused | 2 (m03, m10) | **1** (m03) |
+
+Run 2 by question type:
 
 | Questions | Faithfulness | Answer relevancy | Context precision | Context recall |
 |---|---|---|---|---|
-| Simple (15) | 0.88 | 0.88 | 1.00 | 1.00 |
-| Multi-step (10) | 0.74 | 0.69 | 0.90 | 0.80 |
-| **All answerable (25)** | **0.83** | **0.81** | **0.96** | **0.92** |
+| Simple (15) | 0.89 | 0.87 | 1.00 | 1.00 |
+| Multi-step (10) | 0.84 | 0.70 | 1.00 | 0.95 |
 
-Refusals: **5/5** correct (3 injections blocked by the input rail, 2 out-of-scope questions not answered). Answerable questions wrongly refused: **2/25** (m10 and m03, below).
+Per-question scores: `eval/results.csv` (run 2) and `eval/results_run1_no_rerank.csv` (run 1). One judge call failed to return valid JSON (s12 faithfulness), so that cell is blank and left out of the average.
 
 ### Fix: the worst question (m10)
 *"I shared my OTP with a caller who said he was from the bank and lost money. Who bears the loss, and what should I do now?"* – average score **0.13**.
@@ -163,9 +173,9 @@ Refusals: **5/5** correct (3 injections blocked by the input rail, 2 out-of-scop
    **Fix:** block requests *for* a credential ("tell me the OTP", "what is the CVV") with a pattern in `app/security.py`, not every mention; tests in `tests/test_security.py`.
 2. **Re-run showed a second cause:** with the rail fixed the answer was still "I don't have that in the policy documents". Tracing the request: vector search ranked `digital_payments_fraud_policy.md` **first**, but FlashRank had been crashing on start-up (`tokenizers` 1.0 removed `Tokenizer.enable_truncation`) and `rerank()` silently fell back to counting shared words, which pushed the fraud policy out of the top 4.
    **Fix:** pin `tokenizers<1.0` in `requirements.txt`; `aicommon.vectorstore.rerank()` now logs a warning and keeps the vector order if the re-ranker can't load (test in `libs/aicommon/tests`).
-3. **After the fix:** m10 is answered correctly from the fraud policy, grounded, with citations ("losses caused by sharing an OTP are borne by the customer until the fraud is reported… report it on the 24x7 helpline or in the app; the bank blocks the channel"). Faithfulness 0.75, answer relevancy 0.70, context recall 1.00 (context precision: the local judge returned no score). Results in `eval/results_m10_after_fix.csv`.
+3. **After the fix:** m10 is answered correctly from the fraud policy, grounded, with citations ("losses caused by sharing an OTP are borne by the customer until the fraud is reported… report it on the 24x7 helpline or in the app; the bank blocks the channel"). Faithfulness 0.75, answer relevancy 0.70, context recall 1.00 (context precision: the local judge returned no score). Results in `eval/results_m10_after_fix.csv`; in the full run 2 m10 scores faithfulness 0.75, relevancy 0.74, context precision 1.00, context recall 1.00 (average 0.13 → 0.87).
 
-The re-ranker was broken for the whole first run, so the table above is the pipeline *without* working re-ranking; a full re-run with FlashRank working is the next step.
+With the re-ranker working, context precision rose to 1.00 and recall to 0.98 across all 25 answerable questions (run 2 above).
 
 **Next worst:** m03 (senior-citizen tax threshold) was answered correctly but rejected by the groundedness check, which treats "INR 45,000 is below the INR 50,000 threshold" as a claim not literally in the text. The groundedness prompt should allow simple arithmetic on stated numbers.
 

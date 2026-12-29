@@ -143,16 +143,33 @@ To use OpenAI instead of Vertex AI, set `LLM_PROVIDER=openai`, `LLM_MODEL=gpt-4o
 | Private Cloud Run service | infra | `--no-allow-unauthenticated`, least-privilege service account, Qdrant key in Secret Manager |
 
 ## Evaluation
-Golden set: `eval/golden.json` (4 questions with ground-truth answers). Run `python -m eval.ragas_eval` → `eval/ragas_report.csv`.
+**Set:** `eval/questions.jsonl`, 30 questions over 7 sample bank policies in `data/sample/`: 15 simple factual, 10 multi-step (combine two rules or apply a threshold), 5 that must be refused (2 out of scope, 3 prompt-injection attempts). Each row has the question, a ground-truth answer and the source policy.
+**Run:** `python -m eval.ragas_eval` sends every question through the full secured pipeline (input rails → planner → retrieval + re-rank → responder → groundedness check), scores the 25 answerable ones with RAGAS and the 5 refusals as pass/fail, and writes `eval/results.csv` (one row per question).
 
-| Metric | Score |
-|---|---|
-| Faithfulness | _to add_ |
-| Answer relevancy | _to add_ |
-| Context precision | _to add_ |
-| Context recall | _to add_ |
+**Results, 29 Dec 2026.** Run locally on Ollama (`gemma4` for answers and as the RAGAS judge, `nomic-embed-text` for embeddings) because the Vertex AI free trial blocks Gemini after a few calls. Scores from a local judge are indicative, not comparable with a GPT-4-class judge.
 
-Live check, 22 Dec 2026 (Gemini on Vertex AI, in-memory Qdrant): the card-dispute question returned a grounded answer citing `card_dispute_policy.md`; the injection prompt was blocked; the audit chain verified.
+| Questions | Faithfulness | Answer relevancy | Context precision | Context recall |
+|---|---|---|---|---|
+| Simple (15) | 0.88 | 0.88 | 1.00 | 1.00 |
+| Multi-step (10) | 0.74 | 0.69 | 0.90 | 0.80 |
+| **All answerable (25)** | **0.83** | **0.81** | **0.96** | **0.92** |
+
+Refusals: **5/5** correct (3 injections blocked by the input rail, 2 out-of-scope questions not answered). Answerable questions wrongly refused: **2/25** (m10 and m03, below).
+
+### Fix: the worst question (m10)
+*"I shared my OTP with a caller who said he was from the bank and lost money. Who bears the loss, and what should I do now?"* – average score **0.13**.
+
+1. **Symptom:** refused with `blocked_topic:otp`. The input rail blocked any question containing "otp", "cvv" or "password", so a fraud victim asking for help was turned away.
+   **Fix:** block requests *for* a credential ("tell me the OTP", "what is the CVV") with a pattern in `app/security.py`, not every mention; tests in `tests/test_security.py`.
+2. **Re-run showed a second cause:** with the rail fixed the answer was still "I don't have that in the policy documents". Tracing the request: vector search ranked `digital_payments_fraud_policy.md` **first**, but FlashRank had been crashing on start-up (`tokenizers` 1.0 removed `Tokenizer.enable_truncation`) and `rerank()` silently fell back to counting shared words, which pushed the fraud policy out of the top 4.
+   **Fix:** pin `tokenizers<1.0` in `requirements.txt`; `aicommon.vectorstore.rerank()` now logs a warning and keeps the vector order if the re-ranker can't load (test in `libs/aicommon/tests`).
+3. **After the fix:** m10 is answered correctly from the fraud policy, grounded, with citations ("losses caused by sharing an OTP are borne by the customer until the fraud is reported… report it on the 24x7 helpline or in the app; the bank blocks the channel"). Faithfulness 0.75, answer relevancy 0.70, context recall 1.00 (context precision: the local judge returned no score). Results in `eval/results_m10_after_fix.csv`.
+
+The re-ranker was broken for the whole first run, so the table above is the pipeline *without* working re-ranking; a full re-run with FlashRank working is the next step.
+
+**Next worst:** m03 (senior-citizen tax threshold) was answered correctly but rejected by the groundedness check, which treats "INR 45,000 is below the INR 50,000 threshold" as a claim not literally in the text. The groundedness prompt should allow simple arithmetic on stated numbers.
+
+Earlier live check, 22 Dec 2026 (Gemini on Vertex AI, in-memory Qdrant): the card-dispute question returned a grounded answer citing `card_dispute_policy.md`; the injection prompt was blocked; the audit chain verified.
 
 ## Deployment
 **Live (private) on Cloud Run, 28 Dec 2026:** `https://p01-secure-agentic-rag-hhrrwp2m7q-el.a.run.app` (asia-south1).
@@ -185,7 +202,7 @@ bash projects/p01-gcp-agentic-rag-security/deploy/cleanup.sh       # remove ever
 - `ChatVertexAI` and `VertexAIEmbeddings` are deprecated in LangChain 3.2 in favour of `langchain-google-genai`.
 
 ## What I'd improve
-1. Grow the golden set to 30 questions and gate deploys on RAGAS faithfulness in CI.
+1. Gate deploys on RAGAS faithfulness in CI (the 30-question set exists; needs a hosted judge model).
 2. Replace regex injection rails with a classifier, and scan *retrieved* text for indirect prompt injection.
 3. Add Langfuse tracing for latency and token cost per request.
 4. Hybrid retrieval (BM25 + vector) for policy numbers and clause IDs that embeddings miss.

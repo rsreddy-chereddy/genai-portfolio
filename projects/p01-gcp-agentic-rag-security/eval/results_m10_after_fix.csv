@@ -1,0 +1,4 @@
+id,type,question,answer,refused,blocked,grounded,violations,faithfulness,answer_relevancy,context_precision,context_recall,source
+m10,multi_step,"I shared my OTP with a caller who said he was from the bank and lost money. Who bears the loss, and what should I do now?","Losses caused by a customer sharing details such as an OTP are borne by the customer until the fraud is reported [digital_payments_fraud_policy.md].
+
+To address this, you must report the unauthorized transaction immediately on the 24x7 fraud helpline or in the mobile app [digital_payments_fraud_policy.md]. The bank will block the affected channel immediately after the report [digital_payments_fraud_policy.md].",False,False,True,,0.75,0.701,,1.0,digital_payments_fraud_policy.md

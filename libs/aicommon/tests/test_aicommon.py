@@ -38,3 +38,19 @@ def test_text_of_handles_string_and_gemini3_parts():
              {"type": "text", "text": "true}", "thought_signature": "sig"}]
     assert text_of(SimpleNamespace(content=parts)) == '{"ok": true}'
     assert parse_json(SimpleNamespace(content=parts)) == {"ok": True}
+
+
+def test_rerank_fallback_keeps_vector_order(monkeypatch):
+    """If FlashRank can't load, keep the vector-search order (don't re-sort by word overlap)."""
+    from langchain_core.documents import Document
+
+    from aicommon import vectorstore
+
+    def broken():
+        raise AttributeError("'Tokenizer' object has no attribute 'enable_truncation'")
+
+    monkeypatch.setattr(vectorstore, "_ranker", broken)
+    docs = [Document(page_content="fraud: report within 3 days"),
+            Document(page_content="the a the a the a fixed deposit the a the a"),
+            Document(page_content="complaints")]
+    assert vectorstore.rerank("the fraud", docs, top_n=2) == docs[:2]

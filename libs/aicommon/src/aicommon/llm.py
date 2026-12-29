@@ -41,6 +41,8 @@ def get_embeddings(settings: Settings | None = None) -> Embeddings:
 
     from langchain_openai import OpenAIEmbeddings
     if s.llm_provider == "litellm":
+        # Send plain text, not tiktoken ids: gateways and Ollama's /v1/embeddings expect strings
         return OpenAIEmbeddings(model=s.embedding_model, base_url=s.gateway_base_url,
-                                api_key=s.gateway_api_key or "sk-gateway")
+                                api_key=s.gateway_api_key or "sk-gateway",
+                                check_embedding_ctx_length=False)
     return OpenAIEmbeddings(model=s.embedding_model)

@@ -4,6 +4,7 @@ langchain-google-vertexai>=2.0
 langchain-qdrant>=0.2
 qdrant-client>=1.10
 flashrank>=0.2
+tokenizers<1.0          # flashrank 0.2.x calls Tokenizer.enable_truncation, removed in tokenizers 1.0
 fastapi>=0.111
 uvicorn[standard]>=0.30
 streamlit>=1.36

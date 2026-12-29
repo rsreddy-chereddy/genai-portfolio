@@ -1,8 +1,12 @@
 """Thin Qdrant helper used by the RAG projects (works with Qdrant Cloud, self-hosted, or ':memory:')."""
 from __future__ import annotations
 
+import logging
+
 from langchain_core.documents import Document
 from langchain_core.embeddings import Embeddings
+
+log = logging.getLogger(__name__)
 
 
 def get_qdrant_store(embeddings: Embeddings, collection: str, url: str = ":memory:",
@@ -31,9 +35,11 @@ def rerank(query: str, docs: list[Document], top_n: int = 4) -> list[Document]:
         passages = [{"id": i, "text": d.page_content} for i, d in enumerate(docs)]
         results = ranker.rerank(RerankRequest(query=query, passages=passages))
         return [docs[r["id"]] for r in results[:top_n]]
-    except Exception:
-        q = set(query.lower().split())
-        return sorted(docs, key=lambda d: -len(q & set(d.page_content.lower().split())))[:top_n]
+    except Exception as exc:
+        # Don't fail silently: a broken re-ranker once dropped the right policy out of the top 4
+        # (p01 eval, question m10). Keep the vector-search order, which beats a bag-of-words count.
+        log.warning("FlashRank re-rank unavailable (%s: %s); keeping vector order", type(exc).__name__, exc)
+        return docs[:top_n]
 
 
 _RANKER = None

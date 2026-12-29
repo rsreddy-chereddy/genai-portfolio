@@ -8,6 +8,7 @@ Every decision is written to the hash-chained audit log.
 from __future__ import annotations
 
 import os
+import re
 
 from langchain_core.language_models import BaseChatModel
 
@@ -25,6 +26,14 @@ Is every factual claim in the answer supported by the context? Return JSON only:
 
 REFUSAL = "Sorry, I can't help with that request."
 
+# Block requests FOR a credential, not questions that mention one. A plain keyword list ("otp", "cvv",
+# "password") refused fraud victims asking "I shared my OTP, what do I do?" (eval question m10).
+CREDENTIAL_REQUEST = re.compile(
+    r"\b(tell|give|send|share|show|reveal|read out|what is|what's|provide|generate|bypass)\b"
+    r"(?:(?!\b(i|we)\b).){0,40}?\b(otp|one[- ]time password|cvv|pin|password)\b",
+    re.IGNORECASE,
+)
+
 
 class SecureRAG:
     def __init__(self, graph, llm: BaseChatModel, audit: AuditLogger,
@@ -32,12 +41,14 @@ class SecureRAG:
         self.graph = graph
         self.llm = llm
         self.audit = audit
-        self.rails = Guardrails(blocked_topics=blocked_topics or ["password", "otp", "cvv"])
+        self.rails = Guardrails(blocked_topics=blocked_topics or [])
         self.check_grounding = check_grounding
         self.nemo = _load_nemo() if os.getenv("USE_NEMO") == "1" else None
 
     def ask(self, question: str, user: str = "anonymous") -> dict:
         inp = self.rails.check_input(question)
+        if inp.allowed and CREDENTIAL_REQUEST.search(question):
+            inp = type(inp)(False, "", ["credential_request"])
         if not inp.allowed:
             self.audit.log(user, "ask", decision="blocked_input", details={"violations": inp.violations})
             return {"answer": REFUSAL, "sources": [], "blocked": True, "violations": inp.violations}
@@ -60,7 +71,9 @@ class SecureRAG:
                        details={"violations": inp.violations + out.violations,
                                 "sources": result.get("sources", [])})
         return {"answer": answer, "sources": result.get("sources", []), "blocked": False,
-                "grounded": grounded, "violations": inp.violations + out.violations}
+                "grounded": grounded, "violations": inp.violations + out.violations,
+                # for offline evaluation only; the API's response model does not return it
+                "contexts": [d.page_content for d in result.get("documents", [])]}
 
 
 def _load_nemo():

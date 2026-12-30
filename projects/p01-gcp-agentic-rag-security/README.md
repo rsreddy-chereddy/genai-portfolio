@@ -145,7 +145,8 @@ To use OpenAI instead of Vertex AI, set `LLM_PROVIDER=openai`, `LLM_MODEL=gpt-4o
 ## Observability (Langfuse)
 Every `/ask` becomes one Langfuse trace when `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and `LANGFUSE_HOST` are set (`app/tracing.py`; off otherwise). The trace tree: `p01-ask` (input rails run inside it, no LLM call) → LangGraph (`planner` → `retriever` → `responder`) → `groundedness_judge`, with latency, prompt, output and tokens for each LLM call.
 
-*Trace screenshot: to add (`docs/diagrams/p01-langfuse-trace.png`).*
+![Langfuse trace for eval question m10](../../docs/diagrams/p01-langfuse-trace.png)
+*Trace of question m10, rendered from the Langfuse public API (v2 observations) – the same spans, timings and token counts the Langfuse UI shows, not a screenshot of it.*
 
 **Latency and cost per question, 30 Dec 2026** (`python -m eval.trace_run` → `eval/trace_costs.csv`; 10 questions from the eval set, local `gemma4` on an Apple M4 via Ollama, all 10 traces received in Langfuse Cloud):
 

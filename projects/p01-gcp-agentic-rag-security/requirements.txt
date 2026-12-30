@@ -9,6 +9,7 @@ fastapi>=0.111
 uvicorn[standard]>=0.30
 streamlit>=1.36
 httpx>=0.27
+langfuse>=3,<4         # optional tracing; on when LANGFUSE_* keys are set
 pypdf>=4.2
 google-cloud-storage>=2.17
 ragas>=0.2

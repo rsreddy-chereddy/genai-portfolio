@@ -15,6 +15,8 @@ from langchain_core.language_models import BaseChatModel
 from aicommon import AuditLogger, Guardrails
 from aicommon.jsonutil import parse_json
 
+from . import tracing
+
 GROUNDEDNESS_PROMPT = """Context:
 {context}
 
@@ -45,7 +47,14 @@ class SecureRAG:
         self.check_grounding = check_grounding
         self.nemo = _load_nemo() if os.getenv("USE_NEMO") == "1" else None
 
-    def ask(self, question: str, user: str = "anonymous") -> dict:
+    def ask(self, question: str, user: str = "anonymous", callbacks: list | None = None) -> dict:
+        with tracing.ask_span(question, user) as span:
+            result = self._ask(question, user, {"callbacks": tracing.callbacks() + (callbacks or [])})
+            if span is not None:
+                span.update(output={k: result.get(k) for k in ("answer", "blocked", "grounded", "violations")})
+            return result
+
+    def _ask(self, question: str, user: str, config: dict) -> dict:
         inp = self.rails.check_input(question)
         if inp.allowed and CREDENTIAL_REQUEST.search(question):
             inp = type(inp)(False, "", ["credential_request"])
@@ -58,12 +67,13 @@ class SecureRAG:
                 self.audit.log(user, "ask", decision="blocked_nemo")
                 return {"answer": REFUSAL, "sources": [], "blocked": True, "violations": ["nemo"]}
 
-        result = self.graph.invoke({"question": inp.text})
+        result = self.graph.invoke({"question": inp.text}, config=config)
         out = self.rails.check_output(result.get("answer", ""))
         grounded = True
         if self.check_grounding and result.get("documents"):
             ctx = "\n".join(d.page_content for d in result["documents"])
-            verdict = parse_json(self.llm.invoke(GROUNDEDNESS_PROMPT.format(context=ctx, answer=out.text)),
+            verdict = parse_json(self.llm.invoke(GROUNDEDNESS_PROMPT.format(context=ctx, answer=out.text),
+                                                 config=config | {"run_name": "groundedness_judge"}),
                                  {"grounded": True})
             grounded = bool(verdict.get("grounded", True))
         answer = out.text if grounded else "I couldn't verify that answer against the policy documents."

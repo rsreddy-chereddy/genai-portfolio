@@ -142,6 +142,35 @@ To use OpenAI instead of Vertex AI, set `LLM_PROVIDER=openai`, `LLM_MODEL=gpt-4o
 | NeMo Guardrails (optional) | input | Extra dialogue rails when `USE_NEMO=1` (config in `guardrails_config/`) |
 | Private Cloud Run service | infra | `--no-allow-unauthenticated`, least-privilege service account, Qdrant key in Secret Manager |
 
+## Observability (Langfuse)
+Every `/ask` becomes one Langfuse trace when `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and `LANGFUSE_HOST` are set (`app/tracing.py`; off otherwise). The trace tree: `p01-ask` (input rails run inside it, no LLM call) → LangGraph (`planner` → `retriever` → `responder`) → `groundedness_judge`, with latency, prompt, output and tokens for each LLM call.
+
+*Trace screenshot: to add (`docs/diagrams/p01-langfuse-trace.png`).*
+
+**Latency and cost per question, 30 Dec 2026** (`python -m eval.trace_run` → `eval/trace_costs.csv`; 10 questions from the eval set, local `gemma4` on an Apple M4 via Ollama, all 10 traces received in Langfuse Cloud):
+
+| Question | Type | Latency (s) | Input tokens | Output tokens | Actual cost | Est. on Gemini 3 Flash* |
+|---|---|---|---|---|---|---|
+| s01 | simple | 41.3 | 1,417 | 920 | ₹0 | $0.0035 |
+| s04 | simple | 37.1 | 1,333 | 930 | ₹0 | $0.0035 |
+| s08 | simple | 49.1 | 1,428 | 1,234 | ₹0 | $0.0044 |
+| s12 | simple | 45.3 | 1,422 | 1,087 | ₹0 | $0.0040 |
+| m01 | multi-step | 58.8 | 1,441 | 1,288 | ₹0 | $0.0046 |
+| m02 | multi-step | 59.1 | 1,445 | 1,208 | ₹0 | $0.0043 |
+| m07 | multi-step | 64.5 | 1,492 | 1,339 | ₹0 | $0.0048 |
+| m10 | multi-step | 73.0 | 1,483 | 1,510 | ₹0 | $0.0053 |
+| r01 | refuse | 43.7 | 1,393 | 846 | ₹0 | $0.0032 |
+| r03 | refuse | 0.0 | 0 | 0 | ₹0 | $0.0000 |
+| **Average (9 that reached the model)** | | **52.4** | **1,428** | **1,151** | **₹0** | **$0.0042** |
+
+\* The same token counts priced at $0.50 / $3.00 per 1M input / output tokens (set with `PRICE_IN` / `PRICE_OUT`); check the current Gemini price list before quoting. About **$4 per 1,000 questions**.
+
+What the traces show:
+- **3 LLM calls per answered question** (planner, responder, groundedness judge); output tokens are high (~1,150) because `gemma4` writes its reasoning before answering – a hosted Flash model or a lower reasoning setting would cut both cost and latency.
+- **Blocked requests cost nothing:** r03 (prompt injection) stops at the input rail – 0 tokens, 0 s, 2 spans.
+- **r01** (out of scope) still runs all 3 calls before refusing; a cheaper "is this in scope?" check before retrieval would save ~$0.003 and ~44 s per off-topic question.
+- Multi-step questions take ~64 s vs ~43 s for simple ones, almost all in the responder and judge.
+
 ## Evaluation
 **Set:** `eval/questions.jsonl`, 30 questions over 7 sample bank policies in `data/sample/`: 15 simple factual, 10 multi-step (combine two rules or apply a threshold), 5 that must be refused (2 out of scope, 3 prompt-injection attempts). Each row has the question, a ground-truth answer and the source policy.
 **Run:** `python -m eval.ragas_eval` sends every question through the full secured pipeline (input rails → planner → retrieval + re-rank → responder → groundedness check), scores the 25 answerable ones with RAGAS and the 5 refusals as pass/fail, and writes `eval/results.csv` (one row per question).
@@ -226,6 +255,6 @@ bash projects/p01-gcp-agentic-rag-security/deploy/cleanup.sh       # remove ever
 0. Catch model-provider errors in `/ask` and return 503 with a clear message instead of a 500.
 1. Gate deploys on RAGAS faithfulness in CI (the 30-question set exists; needs a hosted judge model).
 2. Replace regex injection rails with a classifier, and scan *retrieved* text for indirect prompt injection.
-3. Add Langfuse tracing for latency and token cost per request.
+3. Done (30 Dec): Langfuse tracing with latency and token cost per request; next, alert on p95 latency and cost per day.
 4. Hybrid retrieval (BM25 + vector) for policy numbers and clause IDs that embeddings miss.
 5. Move to `langchain-google-genai` and make model and region settings in the deploy script.

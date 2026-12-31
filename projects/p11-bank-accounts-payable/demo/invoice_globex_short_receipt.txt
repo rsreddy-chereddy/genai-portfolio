@@ -1,0 +1,11 @@
+TAX INVOICE
+Globex IT Services LLP    GSTIN: 27AAACG9876K1Z2
+Invoice No: G-1     Date: 25-11-2026     PO Ref: PO-5002
+Bill to: Example Bank Ltd, Mumbai
+
+SKU          Description              Qty    Unit price    Amount
+LAPTOP-SVC   Laptop support service   10     45,000.00     4,50,000.00
+                                              Subtotal      4,50,000.00
+                                              GST 18%         81,000.00
+                                              TOTAL         5,31,000.00
+Pay to: A/c 001234567890  IFSC ICIC0000456

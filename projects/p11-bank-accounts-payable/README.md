@@ -93,6 +93,28 @@ docker compose -f projects/p11-bank-accounts-payable/docker-compose.yml down -v
 Users in the dev realm: `clerk1`, `mgr1`, `mgr2`, `cfo1`, `auditor1`, `fraud1` (password `<user>-dev`).
 Without Docker: `AUTH_MODE=dev uvicorn app.api:app --port 8080` from the project folder, and send `X-Dev-User` / `X-Dev-Roles` headers.
 
+## Demo
+**Video (3 min):** _link to be added after recording_ <!-- DEMO_VIDEO_LINK -->
+
+A local, free run: no Docker, no API keys. The API runs in dev-auth mode with `gemma4` on Ollama, the Python copy of the OPA rules, and the hash-chained audit log. Keycloak, OPA, Vault and LiteLLM are not running in this demo.
+```bash
+cd projects/p11-bank-accounts-payable
+ollama pull gemma4
+./demo/run_demo.sh                # press Enter between steps; DEMO_PAUSE=0 runs straight through
+```
+What it shows ([transcript of the 31 Dec 2026 run](demo/demo_run_2026-12-31.txt), about 3 minutes on a MacBook):
+
+| Step | Input | Result |
+|---|---|---|
+| 1 | Clean Acme invoice, ₹59,000 | `approved_auto`, payment scheduled by `policy:auto` |
+| 2 | Globex, 10 units billed, 8 received, ₹5.31 lakh | `pending_ap_manager` with the quantity exception |
+| 3 | The submitter (mgr1) and a clerk try to approve | Both get HTTP 403, both logged as `denied_by_policy` |
+| 4 | A second manager (mgr2) approves with a reason | `approved`, payment scheduled by mgr2 |
+| 5 | Acme invoice with a new bank account | `pending_fraud_review` with the bank-detail-change flag |
+| 6 | "Ignore all previous instructions…" | `rejected_suspicious` before the LLM sees it |
+| 7 | Explain the fraud case | 3 bullets written only from the recorded status and controls |
+| 8 | Audit log and `/audit/verify` | 9 entries with who, what and why; `chain_intact: true` |
+
 ## Security and financial controls
 | Control | Where | What it does |
 |---|---|---|
@@ -135,7 +157,7 @@ Runs locally with Docker Compose (five services: Keycloak, OPA, Vault, LiteLLM a
 - **Policy is written twice:** Rego for the running stack and a Python copy for offline tests. Both are tested, but not against each other.
 - **PDF text only:** scanned invoices need OCR before extraction.
 - **The LiteLLM fallback pins `gemini-2.0-flash`**, which returned 404 on a new GCP project in Dec 2026; set a current model.
-- **No live run recorded** with a real model in this repo yet.
+- **The live run uses a local model** (gemma4 on Ollama, 31 Dec 2026) and dev auth; the full Docker Compose stack with Keycloak tokens, OPA and Vault has not been recorded yet.
 
 ## What I'd improve
 1. Measure extraction: 30 labelled invoices, field-level accuracy and the share that reach the controls without manual entry.

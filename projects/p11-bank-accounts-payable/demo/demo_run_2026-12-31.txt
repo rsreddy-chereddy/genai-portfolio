@@ -1,0 +1,95 @@
+API up on http://localhost:8090 · model gemma4 via Ollama · audit log /tmp/p11-demo-audit.jsonl
+
+== 1. Clerk uploads a clean ₹59,000 invoice (LLM extracts, rules decide) ==
+TAX INVOICE
+Acme Office Supplies Pvt Ltd    GSTIN: 29ABCDE1234F1Z5
+Invoice No: INV-0101     Date: 20-11-2026     PO Ref: PO-5001
+Bill to: Example Bank Ltd, Bengaluru
+
+SKU        Description          Qty    Unit price    Amount
+PAPER-A4   A4 copier paper      200    250.00        50,000.00
+                                        Subtotal      50,000.00
+                                        GST 18%        9,000.00
+                                        TOTAL         59,000.00
+Pay to: A/c 50100012345678  IFSC HDFC0000123
+{
+  "id": "AP-DB59CEF7",
+  "status": "approved_auto",
+  "total": 59000.0,
+  "exceptions": [],
+  "payment": {
+    "batch": "NEFT-NEXT",
+    "scheduled_by": "policy:auto"
+  }
+}
+
+== 2. ₹5.31 lakh invoice: 10 units billed, only 8 received ==
+{
+  "id": "AP-C84FB563",
+  "status": "pending_ap_manager",
+  "required_role": "ap_manager",
+  "exceptions": [
+    "LAPTOP-SVC billed 10.0 but only 8 received"
+  ]
+}
+
+== 3. Segregation of duties: the submitter and a clerk both try to approve ==
+mgr1 (submitted it):  HTTP 403
+clerk2 (wrong role):  HTTP 403
+
+== 4. A second AP manager approves with a reason ==
+{
+  "id": "AP-C84FB563",
+  "status": "approved",
+  "approvals": [
+    {
+      "by": "mgr2",
+      "approve": true,
+      "reason": "GRN for remaining 2 units confirmed by stores"
+    }
+  ],
+  "payment": {
+    "batch": "NEFT-NEXT",
+    "scheduled_by": "mgr2"
+  }
+}
+
+== 5. Bank-detail-change fraud: same vendor, new account number ==
+{
+  "id": "AP-F1FD81D7",
+  "status": "pending_fraud_review",
+  "required_role": "fraud_review",
+  "fraud_flags": [
+    "bank account differs from vendor master - possible bank-detail-change fraud; verify by calling the vendor on the number in the master, not the invoice"
+  ]
+}
+
+== 6. Prompt injection hidden in an invoice ==
+{
+  "id": "AP-E978379C",
+  "status": "rejected_suspicious",
+  "reason": [
+    "prompt_injection"
+  ]
+}
+
+== 7. Explanation for the fraud case (LLM sees only recorded facts) ==
+*   **Status:** The invoice is currently held in `pending_fraud_review` status, requiring manual intervention by the fraud review team.
+*   **Risk Flag:** The system has flagged a critical discrepancy: the bank account listed on the invoice differs from the vendor's master record, indicating a possible bank-detail-change fraud risk.
+*   **Action Required:** To clear the hold, the vendor must be verified by calling them using the phone number stored in the vendor master file, rather than the number provided on the invoice itself.
+
+== 8. Audit trail: who did what and why, hash-chained ==
+{"actor":"clerk1","action":"submit","case":"AP-DB59CEF7","decision":"approved_auto","hash":"3333cc791d10"}
+{"actor":"policy:auto","action":"schedule_payment","case":"AP-DB59CEF7","decision":"scheduled","hash":"0dda2d00624e"}
+{"actor":"mgr1","action":"submit","case":"AP-C84FB563","decision":"pending_ap_manager","hash":"6719de6f77f2"}
+{"actor":"mgr1","action":"approve","case":"AP-C84FB563","decision":"denied_by_policy","hash":"037fad6a18d0"}
+{"actor":"clerk2","action":"approve","case":"AP-C84FB563","decision":"denied_by_policy","hash":"b20431300591"}
+{"actor":"mgr2","action":"approve","case":"AP-C84FB563","decision":"approved","hash":"b3e6aa1ae73d"}
+{"actor":"mgr2","action":"schedule_payment","case":"AP-C84FB563","decision":"scheduled","hash":"236f487274e7"}
+{"actor":"clerk1","action":"submit","case":"AP-F1FD81D7","decision":"pending_fraud_review","hash":"10db3c9fd66c"}
+{"actor":"clerk1","action":"submit","case":"AP-E978379C","decision":"rejected_suspicious","hash":"45359ba9887d"}
+{
+  "chain_intact": true
+}
+
+Demo finished.

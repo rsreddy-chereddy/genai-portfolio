@@ -22,6 +22,15 @@ from .telemetry import Metrics, Trace
 MAX_PROMPT_CHARS = 400_000
 
 
+def _is_text(value: str) -> bool:
+    """False for lone surrogates, which JSON can carry but UTF-8 cannot encode."""
+    try:
+        value.encode()
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
 class Gateway:
     def __init__(self, cfg: Config, provider: Provider, clock, audit: AuditLog,
                  new_id: Callable[[], str] | None = None):
@@ -111,6 +120,8 @@ class Gateway:
             return 400, "unknown_task"
         if req.data_class not in DATA_CLASSES:
             return 400, "unknown_data_class"
+        if not (_is_text(req.prompt) and _is_text(req.user)):
+            return 400, "invalid_text"
         if not req.prompt.strip():
             return 400, "empty_prompt"
         if len(req.prompt) > MAX_PROMPT_CHARS:

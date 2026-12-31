@@ -83,7 +83,7 @@ def make_server(gateway: Gateway, port: int) -> HTTPServer:
                 if not 0 < size <= MAX_BODY:
                     return self._send(413, {"error": {"code": "bad_body_size"}})
                 req = parse_chat(json.loads(self.rfile.read(size)), tenant)
-            except ValueError as exc:     # includes BadRequest, bad JSON and bad encoding
+            except (ValueError, RecursionError) as exc:   # BadRequest, bad JSON or encoding, deep nesting
                 message = str(exc) if isinstance(exc, BadRequest) else "invalid JSON or Content-Length"
                 return self._send(400, {"error": {"code": "bad_request", "message": message}})
             r = gateway.handle(req)

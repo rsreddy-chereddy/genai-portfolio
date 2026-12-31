@@ -8,6 +8,7 @@ from app.audit import AuditLog, AuditUnavailable, verify
 from app.clock import SimClock
 from app.limits import CircuitBreaker
 from app.policy import evaluate
+from app.models import Request
 from tests.helpers import CFG, make, req
 
 
@@ -142,6 +143,15 @@ class Money(unittest.TestCase):
         self.assertTrue(gw.limiter.allow("dev-sandbox", 10_000))
 
 
+class InvalidText(unittest.TestCase):
+    def test_unencodable_text_is_refused_and_audited(self):
+        for kw in ({"prompt": "hi \ud800"}, {"prompt": "hi", "user": "\ud800"}):
+            gw, provider, _ = make()
+            r = gw.handle(Request("retail-assistant", kw.get("user", "u"), "summarize", kw["prompt"]))
+            self.assertEqual((r.http_status, r.reason, provider.calls), (400, "invalid_text", []))
+            self.assertEqual(gw.audit.entries[-1]["details"]["reason"], "invalid_text")
+
+
 class FailingAudit(AuditLog):
     def __init__(self, clock, fail_on):
         super().__init__(clock)
@@ -197,6 +207,10 @@ class Audit(unittest.TestCase):
             path.write_text(path.read_text("utf-8").replace('"v": 1', '"v": 2', 1), "utf-8")
             with self.assertRaises(AuditUnavailable):
                 AuditLog(SimClock(), path)
+            for damaged in ('{"seq": 1, "tr', "[]\n"):
+                path.write_text(damaged, "utf-8")
+                with self.assertRaises(AuditUnavailable):
+                    AuditLog(SimClock(), path)
 
 
 class Output(unittest.TestCase):

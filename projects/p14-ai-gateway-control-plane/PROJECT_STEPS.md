@@ -38,7 +38,7 @@ Run every command from the project folder.
 python3 -m app demo
 ```
 
-**Step 2. Run the tests.** Expect `Ran 42 tests` and `OK`.
+**Step 2. Run the tests.** Expect `Ran 46 tests` and `OK`.
 ```bash
 python3 -m unittest
 ```
@@ -145,7 +145,7 @@ These timings are in virtual time, from `demo/output/trace_fallback.json`.
 | `dev-sandbox` | US | Block | Quality first, with a $0.02 daily budget |
 
 ## 5. Tests
-42 tests passed on 2026-12-31. The full list is in `demo/output/test_run.txt`.
+46 tests passed on 2027-01-01. The full list is in `demo/output/test_run.txt`.
 
 | Area | What is proved |
 |---|---|
@@ -154,10 +154,20 @@ These timings are in virtual time, from `demo/output/trace_fallback.json`.
 | Cache | No sharing between tenants, even when both may use exactly the same models |
 | Audit | No decision record means no provider call. No outcome record means no answer. Edits and gaps are detected. |
 | Resilience | Fallback, deadlines, breaker states, and an adapter that crashes |
+| Hostile input | Text at the size limit cannot stall inspection. Invalid Unicode is refused and audited. |
 | Server | Bad keys and malformed bodies are refused; a caller cannot name its own tenant |
 | Demo | The saved output is reproduced exactly |
 
 **Are the tests strict enough?** Four safeguards were removed one at a time from a scratch copy: policy in routing, the tenant in the cache key, the budget check and the data-class check. The first pass missed the cache-key change. A stronger test was added, and all four are now caught.
+
+**What a later review found.** Trying hostile inputs exposed four defects that the first 42 tests missed. All are fixed, and each has a regression test.
+
+| Defect | Effect | Fix |
+|---|---|---|
+| The email pattern took quadratic time | An 80,000-character prompt took 8 seconds, on a server that handles one request at a time | Limited the length of each match |
+| Invalid Unicode or deeply nested JSON | The connection dropped, with no audit record for the Unicode case | Refused with a 400 |
+| Injection phrase split over lines | The check missed it | The pattern now spans line breaks |
+| Cut-off audit file | A raw error | A clear message and a refusal to start |
 
 The tests check the gateway's logic. They say nothing about answer quality, because the answers are canned.
 
@@ -209,7 +219,7 @@ An excerpt from the walkthrough:
 
 Fallback restores availability but makes callers wait through each timeout. The breaker removes most of that wait. The remaining failures have a specific cause: a tier-5 request can spend 12 seconds timing out, which leaves only 8 of its 20 seconds for the second model. Section 7 tries a fix.
 
-**Gateway code time**, measured on one arm64 laptop: p50 56 µs, p95 106 µs over 5,000 requests. That excludes HTTP, network, disk and model time, so it is not a service latency.
+**Gateway code time**, measured on one arm64 laptop: p50 59 µs, p95 116 µs over 5,000 requests. That excludes HTTP, network, disk and model time, so it is not a service latency.
 
 ## 7. Change something yourself
 Work on a copy of the config so the saved output still matches:

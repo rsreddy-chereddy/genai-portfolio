@@ -14,29 +14,26 @@ When each team calls LLM providers directly, nobody can say where sensitive data
 ## Architecture
 
 ```mermaid
-flowchart LR
-    APP["Application<br/>tenant key"] --> LIM["Validate and<br/>rate limit"]
-    LIM --> POL{"Policy<br/>data class, region,<br/>provider, quality floor"}
+flowchart TD
+    APP["Application, with a tenant key"] --> LIM["Validate and rate limit"]
+    LIM --> POL{"Policy: which models<br/>may this request use?"}
     POL -->|denied| DENY["403 with a reason"]
-    POL -->|"eligible models"| CACHE{"Cache<br/>per tenant"}
-    CACHE -->|hit| OUT
-    CACHE -->|miss| ROUTE["Rank by strategy<br/>reserve budget"]
-    ROUTE --> TRY["Attempt and fall back<br/>circuit breaker"]
+    POL -->|"eligible models"| CACHE{"In this tenant's<br/>cache?"}
+    CACHE -->|yes| OUT["Answer"]
+    CACHE -->|no| ROUTE["Rank, plan and<br/>check budget"]
+    ROUTE -->|"decision audited first"| TRY["Attempt, fall back,<br/>circuit breaker"]
     TRY --> N["nimbus<br/>external, US"]
     TRY --> A["aurora<br/>external, US + EU"]
     TRY --> H["harbor<br/>self-hosted"]
-    TRY --> CHECK["Output check"] --> OUT["Answer"]
-    AUD[("Hash-chained<br/>audit log")]
-    DENY -.-> AUD
-    ROUTE -.->|"before any data leaves"| AUD
-    CHECK -.-> AUD
+    N & A & H --> CHECK["Output check"]
+    CHECK --> OUT
 
     classDef rule fill:#d6eaf8,stroke:#2e86c1,color:#111
     classDef mock fill:#fde7c8,stroke:#b9770e,color:#111
     class LIM,POL,CACHE,ROUTE,TRY,CHECK rule
     class N,A,H mock
 ```
-Blue is implemented gateway code. Orange is a mock provider.
+Blue is implemented gateway code. Orange is a mock provider. Every denial, decision and outcome goes to a hash-chained audit log.
 
 ## Run it
 Python 3.11 or newer, standard library only. From this folder:
@@ -98,4 +95,4 @@ Cost falls 64%, mostly because weaker models do more of the work. The slowest re
 | [app/audit.py](app/audit.py), [app/telemetry.py](app/telemetry.py) | Evidence and metrics |
 | [app/providers.py](app/providers.py) | Provider interface and the mock |
 | [config/gateway.toml](config/gateway.toml) | Models, tenants, tasks and limits |
-| [tests](tests) | 42 tests, including one that checks fallback against every tenant, task, data class and fault |
+| [tests](tests) | 46 tests, including one that checks fallback against every tenant, task, data class and fault |

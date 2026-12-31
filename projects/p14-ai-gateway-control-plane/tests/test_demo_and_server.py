@@ -73,7 +73,7 @@ class Server(unittest.TestCase):
         self.assertEqual(self.call("GET", "/healthz", key="")[0], 200)
 
     def test_bad_bodies(self):
-        for body in (b"{", b"[]", {"messages": "x"}, {"messages": [{"content": 5}]},
+        for body in (b"{", b"[]", b"[" * 200_000, rb'{"messages": [{"content": "\ud800"}]}', {"messages": "x"}, {"messages": [{"content": 5}]},
                      {"messages": [{"content": "x"}], "max_tokens": "9"},
                      {"messages": [{"content": "x"}], "metadata": {"task": ["a"]}}):
             self.assertEqual(self.call("POST", "/v1/chat/completions", body)[0], 400, body)

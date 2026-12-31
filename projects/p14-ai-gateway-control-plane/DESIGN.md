@@ -25,7 +25,7 @@ Teams call LLM providers directly, each with its own keys, retries and logging. 
 
 | Quality | Target **[Assumed]** | Evidence in this project |
 |---|---|---|
-| Gateway overhead, p95 | < 30 ms with network hops | 106 µs of in-process code only ([bench](demo/output/bench.txt)); no network measured |
+| Gateway overhead, p95 | < 30 ms with network hops | 116 µs of in-process code only ([bench](demo/output/bench.txt)); no network measured |
 | Availability with one provider down | ≥ 99% of allowed requests | 99.0% in simulation ([experiment](demo/output/experiment.txt)) |
 | Policy violations | 0 | 0 across the tested combinations |
 | Budget overshoot | 0 | 0 in tests, single process |
@@ -90,7 +90,7 @@ flowchart TB
 
 | Status | Reasons | Should the caller retry? |
 |---|---|---|
-| 400, 413 | Invalid task, class, prompt or body | No |
+| 400, 413 | Invalid task, class, text encoding, prompt or body | No |
 | 401 | Unknown key | No |
 | 403 | PII, credential or injection found; tenant not cleared; no compliant model | No, change the request |
 | 422 | Provider rejected the content | No |
@@ -151,6 +151,7 @@ Pseudonyms are still personal data if the key is available. Destroying a key mak
 | 7 | Cost exhaustion | Rate limit, worst-case reservation | Not shared across replicas | Closed |
 | 8 | Malicious or mistaken config | Validation, digest in every record | No review or signing yet | Closed at start-up |
 | 9 | Sensitive data in output | Redacted before return and cache | Detector misses | Open: a miss passes through |
+| 10 | Input crafted to stall inspection | Prompt size limit and bounded patterns; tested at the limit | One request at a time, so one slow caller still delays others | Closed |
 
 **Governance [Proposed]:** the security team owns data-class ceilings and approved providers. Platform owns limits and timeouts. Application teams own task choice. A new provider needs a contract review and an evaluation. Exceptions expire.
 
@@ -168,7 +169,7 @@ Pseudonyms are still personal data if the key is available. Destroying a key mak
 | Process restart | Budget, limiter, breaker and cache are empty | Budget could be spent twice; needs shared state |
 
 ## 11. Evaluation
-**Built:** 42 tests; a test over all tenant, task, class and fault combinations; an experiment on 600 seeded requests; manual removal of four safeguards to check that the tests notice.
+**Built:** 46 tests; a test over all tenant, task, class and fault combinations; an experiment on 600 seeded requests; manual removal of four safeguards to check that the tests notice.
 
 **Proposed before real use:** a labelled set per task to set tiers; detector precision and recall on representative text; replay of past decisions against each policy change; shadow traffic; a small canary judged on success rate, cost per successful task and user corrections.
 
@@ -252,7 +253,10 @@ That is about 58 requests per second at a 5× peak and 174 in flight at 3 second
 **13. Does regex inspection make it safe?**
 No. It catches well-formed identifiers and misses names and rephrased attacks; one test records that gap. The stronger control is limiting which models each class may reach, because it does not depend on detection when the class is declared correctly.
 
-**14. What would you do differently for a real company?**
+**14. Tell me about a bug you found in your own design.**
+The email pattern was quadratic, so one long prompt could stall the gateway. Normal tests passed because their prompts were short. I found it by testing at the size limit, bounded the pattern, and kept that test. A shared gateway has to treat its own inspection code as attack surface.
+
+**15. What would you do differently for a real company?**
 Start with an existing gateway, put this policy model in front of it, and spend the time on identity, evaluation and audit storage.
 
 **Two-minute version:** state the problem (data, cost, outages) → "policy decides what is allowed, routing decides what is best" → walk through the outage demo → give the 96.4% to 99.0% result and the two failures → name the limits: mock providers, one process, assumed tiers.

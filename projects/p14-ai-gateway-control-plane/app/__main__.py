@@ -11,7 +11,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from . import demo, sizing
-from .audit import AuditLog, verify
+from .audit import AuditLog, AuditUnavailable, read_log, verify
 from .clock import SimClock, WallClock
 from .config import DEFAULT_CONFIG, ROOT, load_config
 from .gateway import Gateway
@@ -62,7 +62,11 @@ def main() -> int:
     args = p.parse_args()
 
     if args.command == "verify-audit":
-        ok = verify([json.loads(x) for x in args.file.read_text("utf-8").splitlines() if x.strip()], args.head)
+        try:
+            ok = verify(read_log(args.file), args.head)
+        except AuditUnavailable as exc:
+            print(exc)
+            ok = False
         print("chain intact" if ok else "CHAIN BROKEN")
         return 0 if ok else 1
 
@@ -89,7 +93,12 @@ def main() -> int:
     elif args.command == "serve":
         clock = WallClock()
         key = os.environ.get("GATEWAY_AUDIT_KEY", "demo-only-pseudonym-key").encode()
-        gateway = Gateway(cfg, MockProvider(clock), clock, AuditLog(clock, args.audit_file, key), new_request_id)
+        try:
+            audit = AuditLog(clock, args.audit_file, key)
+        except AuditUnavailable as exc:
+            print(f"refusing to start: {exc}")
+            return 1
+        gateway = Gateway(cfg, MockProvider(clock), clock, audit, new_request_id)
         server = make_server(gateway, args.port)
         print(f"RouteWise mock gateway on http://127.0.0.1:{server.server_port} (Ctrl+C to stop)", flush=True)
         try:

@@ -1,4 +1,4 @@
-$ python -m unittest -v   (Python 3.13.2, macOS, 2026-12-31)
+$ python -m unittest -v   (Python 3.13.2, macOS, 2027-01-01)
 test_experiment_variants_deny_the_same_requests (tests.test_demo_and_server.Demo.test_experiment_variants_deny_the_same_requests) ... ok
 test_only_standard_library_is_imported (tests.test_demo_and_server.Demo.test_only_standard_library_is_imported) ... ok
 test_saved_output_is_reproduced (tests.test_demo_and_server.Demo.test_saved_output_is_reproduced) ... ok
@@ -17,6 +17,7 @@ test_hit_is_free_and_isolated_by_tenant (tests.test_gateway.Cache.test_hit_is_fr
 test_isolation_holds_when_tenants_have_identical_access (tests.test_gateway.Cache.test_isolation_holds_when_tenants_have_identical_access) ... ok
 test_not_stored_when_sensitive_or_opted_out (tests.test_gateway.Cache.test_not_stored_when_sensitive_or_opted_out) ... ok
 test_policy_still_runs_on_repeat_prompts (tests.test_gateway.Cache.test_policy_still_runs_on_repeat_prompts) ... ok
+test_unencodable_text_is_refused_and_audited (tests.test_gateway.InvalidText.test_unencodable_text_is_refused_and_audited) ... ok
 test_budget_downgrades_then_denies_below_floor (tests.test_gateway.Money.test_budget_downgrades_then_denies_below_floor) ... ok
 test_budget_never_overspent_even_with_failures (tests.test_gateway.Money.test_budget_never_overspent_even_with_failures) ... ok
 test_budget_resets_next_day (tests.test_gateway.Money.test_budget_resets_next_day) ... ok
@@ -31,6 +32,10 @@ test_strategies_pick_different_models (tests.test_gateway.Routing.test_strategie
 test_bad_config_refused (tests.test_policy.ConfigChecks.test_bad_config_refused) ... ok
 test_policy_version_changes_with_content (tests.test_policy.ConfigChecks.test_policy_version_changes_with_content) ... ok
 test_card_needs_valid_checksum (tests.test_policy.Inspection.test_card_needs_valid_checksum) ... ok
+test_email_with_long_local_part_is_redacted (tests.test_policy.Inspection.test_email_with_long_local_part_is_redacted) ... ok
+test_injection_split_over_lines_is_found (tests.test_policy.Inspection.test_injection_split_over_lines_is_found) ... ok
+test_inspection_time_is_bounded_at_the_size_limit (tests.test_policy.Inspection.test_inspection_time_is_bounded_at_the_size_limit)
+Hostile input at the prompt limit used to take minutes. The bound is loose, for slow machines. ... ok
 test_known_gap_names_are_missed (tests.test_policy.Inspection.test_known_gap_names_are_missed) ... ok
 test_ordinary_text_is_not_flagged (tests.test_policy.Inspection.test_ordinary_text_is_not_flagged) ... ok
 test_blocked_content_and_uncleared_tenant (tests.test_policy.Policy.test_blocked_content_and_uncleared_tenant) ... ok
@@ -44,6 +49,6 @@ test_restricted_data_only_reaches_self_hosted (tests.test_policy.Policy.test_res
 test_task_sets_quality_floor (tests.test_policy.Policy.test_task_sets_quality_floor) ... ok
 
 ----------------------------------------------------------------------
-Ran 42 tests in 2.070s
+Ran 46 tests in 2.468s
 
 OK

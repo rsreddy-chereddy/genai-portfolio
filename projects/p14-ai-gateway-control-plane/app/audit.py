@@ -23,19 +23,29 @@ def _digest(entry: dict[str, Any]) -> str:
     return hashlib.sha256(json.dumps(entry, sort_keys=True).encode()).hexdigest()
 
 
+def read_log(path: Path) -> list[dict[str, Any]]:
+    try:
+        entries = [json.loads(line) for line in path.read_text("utf-8").splitlines() if line.strip()]
+    except (OSError, ValueError) as exc:
+        raise AuditUnavailable(f"cannot read audit log: {exc}") from exc
+    if not all(isinstance(e, dict) for e in entries):
+        raise AuditUnavailable("audit log contains a line that is not a record")
+    return entries
+
+
 class AuditLog:
     def __init__(self, clock, path: Path | None = None, key: bytes = b"demo-only-pseudonym-key"):
         self._clock, self._path, self._key = clock, path, key
         self.entries: list[dict[str, Any]] = []
         self.head = GENESIS
         if path and path.exists():
-            self.entries = [json.loads(line) for line in path.read_text("utf-8").splitlines() if line.strip()]
+            self.entries = read_log(path)
             if not verify(self.entries):
                 raise AuditUnavailable("existing audit log fails verification")
             self.head = self.entries[-1]["hash"] if self.entries else GENESIS
 
     def pseudonym(self, value: str) -> str:
-        return hmac.new(self._key, value.encode(), hashlib.sha256).hexdigest()[:16]
+        return hmac.new(self._key, value.encode("utf-8", "backslashreplace"), hashlib.sha256).hexdigest()[:16]
 
     def write(self, event: str, request_id: str, details: dict[str, Any]) -> None:
         entry = {"seq": len(self.entries) + 1, "ts_ms": self._clock.now_ms(), "event": event,

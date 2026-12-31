@@ -29,6 +29,8 @@ Three projects polished end to end (README, architecture diagram, tests in CI, e
 | 12 | `projects/p12-governed-exec-chatbot` | Governed customer-support chatbot for executives | Docker Compose |
 | 13 | `projects/p13-ecommerce-refund-agents` | E-commerce refund solution with governed agents | Docker Compose |
 
+Also, outside the course list: **[P14 · RouteWise: AI Gateway & Control Plane](projects/p14-ai-gateway-control-plane)**, a system-design proof of concept with mock providers.
+
 ## Layout
 ```
 libs/aicommon/      shared package: settings, LLM factory, guardrails, hash-chained audit log, chunking, Qdrant helpers

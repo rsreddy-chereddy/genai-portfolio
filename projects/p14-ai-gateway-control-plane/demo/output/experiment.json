@@ -1,0 +1,134 @@
+{
+  "note": "Simulated with fictional prices and latencies. Not a benchmark of any real model.",
+  "workload_sample": {
+    "tenant": "retail-assistant",
+    "user": "user-36",
+    "task": "draft",
+    "prompt": "Draft a polite reply about missing parts, case 3. Policy extract: replies must cite the order terms. Policy extract: replies must cite the order terms. Policy extract: replies must cite the order terms. Policy extract: replies must cite the order terms. Policy extract: replies must cite the order terms. Policy extract: replies must cite the order terms. Policy extract: replies must cite the order terms. Policy extract: replies must cite the order terms. ",
+    "data_class": "internal",
+    "max_output_tokens": 800,
+    "temperature": 0.0,
+    "no_store": false
+  },
+  "routing": {
+    "quality first, no cache": {
+      "requests": 600,
+      "denied_by_policy": 17,
+      "answered": 583,
+      "failed": 0,
+      "success_pct": 100.0,
+      "cache_hit_pct": 0.0,
+      "fell_back": 0,
+      "p50_ms": 3078,
+      "p95_ms": 8933,
+      "usd_per_1k_answers": 2.869,
+      "mean_tier": 4.89
+    },
+    "quality first + cache": {
+      "requests": 600,
+      "denied_by_policy": 17,
+      "answered": 583,
+      "failed": 0,
+      "success_pct": 100.0,
+      "cache_hit_pct": 36.2,
+      "fell_back": 0,
+      "p50_ms": 1170,
+      "p95_ms": 8476,
+      "usd_per_1k_answers": 2.058,
+      "mean_tier": 4.89
+    },
+    "balanced, no cache": {
+      "requests": 600,
+      "denied_by_policy": 17,
+      "answered": 583,
+      "failed": 0,
+      "success_pct": 100.0,
+      "cache_hit_pct": 0.0,
+      "fell_back": 0,
+      "p50_ms": 1485,
+      "p95_ms": 9334,
+      "usd_per_1k_answers": 1.251,
+      "mean_tier": 3.05
+    },
+    "balanced + cache": {
+      "requests": 600,
+      "denied_by_policy": 17,
+      "answered": 583,
+      "failed": 0,
+      "success_pct": 100.0,
+      "cache_hit_pct": 36.2,
+      "fell_back": 0,
+      "p50_ms": 421,
+      "p95_ms": 8878,
+      "usd_per_1k_answers": 1.025,
+      "mean_tier": 3.05
+    },
+    "lowest cost + cache": {
+      "requests": 600,
+      "denied_by_policy": 17,
+      "answered": 583,
+      "failed": 0,
+      "success_pct": 100.0,
+      "cache_hit_pct": 36.2,
+      "fell_back": 0,
+      "p50_ms": 386,
+      "p95_ms": 8878,
+      "usd_per_1k_answers": 1.022,
+      "mean_tier": 2.79
+    },
+    "lowest latency + cache": {
+      "requests": 600,
+      "denied_by_policy": 17,
+      "answered": 583,
+      "failed": 0,
+      "success_pct": 100.0,
+      "cache_hit_pct": 36.2,
+      "fell_back": 0,
+      "p50_ms": 386,
+      "p95_ms": 7950,
+      "usd_per_1k_answers": 1.408,
+      "mean_tier": 3.09
+    }
+  },
+  "nimbus_outage_window": {
+    "no fallback, no breaker": {
+      "requests": 200,
+      "denied_by_policy": 6,
+      "answered": 82,
+      "failed": 112,
+      "success_pct": 42.3,
+      "cache_hit_pct": 0.0,
+      "fell_back": 0,
+      "p50_ms": 6005,
+      "p95_ms": 12005,
+      "usd_per_1k_answers": 1.093,
+      "mean_tier": 2.7
+    },
+    "fallback only": {
+      "requests": 200,
+      "denied_by_policy": 6,
+      "answered": 187,
+      "failed": 7,
+      "success_pct": 96.4,
+      "cache_hit_pct": 0.0,
+      "fell_back": 105,
+      "p50_ms": 6387,
+      "p95_ms": 18716,
+      "usd_per_1k_answers": 1.204,
+      "mean_tier": 2.83
+    },
+    "fallback + circuit breaker": {
+      "requests": 200,
+      "denied_by_policy": 6,
+      "answered": 192,
+      "failed": 2,
+      "success_pct": 99.0,
+      "cache_hit_pct": 0.0,
+      "fell_back": 24,
+      "p50_ms": 4676,
+      "p95_ms": 11096,
+      "usd_per_1k_answers": 1.4,
+      "mean_tier": 2.89
+    }
+  }
+}

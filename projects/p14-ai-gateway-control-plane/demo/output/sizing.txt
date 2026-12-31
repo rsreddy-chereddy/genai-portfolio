@@ -1,0 +1,24 @@
+Sizing from ASSUMED inputs (config/sizing.toml) and FICTIONAL prices. Nothing here was load-tested.
+
+  requests_per_day            1000000
+  peak_to_average             5
+  avg_input_tokens            1200
+  avg_output_tokens           300
+  avg_latency_s               3.0
+  cache_hit_rate              0.2
+  in_flight_per_replica       150
+  target_utilisation          0.6
+  spare_replicas              2
+  audit_bytes_per_event       1500
+  audit_events_per_request    2
+  audit_retention_days        365
+
+  Average / peak requests/s   11.6 / 57.9
+  Peak requests in flight     174   (peak requests/s x average latency)
+  Gateway replicas            4   (in flight / (per replica x utilisation), plus spares)
+  Peak provider tokens/min    4.2 million   (after cache hits)
+  Audit storage               3.0 GB/day, 1.09 TB retained
+
+  Model spend, 30 days          USD/call      no cache    with cache
+  all_premium                    0.00810       243,000       194,400
+  routed                         0.00196        58,702        46,962

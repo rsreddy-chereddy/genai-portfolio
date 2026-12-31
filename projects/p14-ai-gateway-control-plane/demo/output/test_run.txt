@@ -1,0 +1,49 @@
+$ python -m unittest -v   (Python 3.13.2, macOS, 2026-12-31)
+test_experiment_variants_deny_the_same_requests (tests.test_demo_and_server.Demo.test_experiment_variants_deny_the_same_requests) ... ok
+test_only_standard_library_is_imported (tests.test_demo_and_server.Demo.test_only_standard_library_is_imported) ... ok
+test_saved_output_is_reproduced (tests.test_demo_and_server.Demo.test_saved_output_is_reproduced) ... ok
+test_two_runs_are_identical (tests.test_demo_and_server.Demo.test_two_runs_are_identical) ... ok
+test_bad_bodies (tests.test_demo_and_server.Server.test_bad_bodies) ... ok
+test_chat_auth_and_operations (tests.test_demo_and_server.Server.test_chat_auth_and_operations) ... ok
+test_file_log_resumes_and_refuses_broken_chain (tests.test_gateway.Audit.test_file_log_resumes_and_refuses_broken_chain) ... ok
+test_log_has_no_raw_text (tests.test_gateway.Audit.test_log_has_no_raw_text) ... ok
+test_no_decision_record_means_no_provider_call (tests.test_gateway.Audit.test_no_decision_record_means_no_provider_call) ... ok
+test_no_outcome_record_means_no_answer_and_no_cache (tests.test_gateway.Audit.test_no_outcome_record_means_no_answer_and_no_cache) ... ok
+test_tampering_is_detected (tests.test_gateway.Audit.test_tampering_is_detected) ... ok
+test_open_circuit_skips_provider (tests.test_gateway.Breaker.test_open_circuit_skips_provider) ... ok
+test_states (tests.test_gateway.Breaker.test_states) ... ok
+test_expiry_and_eviction (tests.test_gateway.Cache.test_expiry_and_eviction) ... ok
+test_hit_is_free_and_isolated_by_tenant (tests.test_gateway.Cache.test_hit_is_free_and_isolated_by_tenant) ... ok
+test_isolation_holds_when_tenants_have_identical_access (tests.test_gateway.Cache.test_isolation_holds_when_tenants_have_identical_access) ... ok
+test_not_stored_when_sensitive_or_opted_out (tests.test_gateway.Cache.test_not_stored_when_sensitive_or_opted_out) ... ok
+test_policy_still_runs_on_repeat_prompts (tests.test_gateway.Cache.test_policy_still_runs_on_repeat_prompts) ... ok
+test_budget_downgrades_then_denies_below_floor (tests.test_gateway.Money.test_budget_downgrades_then_denies_below_floor) ... ok
+test_budget_never_overspent_even_with_failures (tests.test_gateway.Money.test_budget_never_overspent_even_with_failures) ... ok
+test_budget_resets_next_day (tests.test_gateway.Money.test_budget_resets_next_day) ... ok
+test_rate_limit_refills (tests.test_gateway.Money.test_rate_limit_refills) ... ok
+test_timeout_charges_input (tests.test_gateway.Money.test_timeout_charges_input) ... ok
+test_adapter_crash_is_audited_and_costs_nothing (tests.test_gateway.Output.test_adapter_crash_is_audited_and_costs_nothing) ... ok
+test_leak_redacted_in_answer_and_cache (tests.test_gateway.Output.test_leak_redacted_in_answer_and_cache) ... ok
+test_attempts_stay_inside_deadline (tests.test_gateway.Routing.test_attempts_stay_inside_deadline) ... ok
+test_falls_back_to_another_provider (tests.test_gateway.Routing.test_falls_back_to_another_provider) ... ok
+test_rejection_is_not_retried_elsewhere (tests.test_gateway.Routing.test_rejection_is_not_retried_elsewhere) ... ok
+test_strategies_pick_different_models (tests.test_gateway.Routing.test_strategies_pick_different_models) ... ok
+test_bad_config_refused (tests.test_policy.ConfigChecks.test_bad_config_refused) ... ok
+test_policy_version_changes_with_content (tests.test_policy.ConfigChecks.test_policy_version_changes_with_content) ... ok
+test_card_needs_valid_checksum (tests.test_policy.Inspection.test_card_needs_valid_checksum) ... ok
+test_known_gap_names_are_missed (tests.test_policy.Inspection.test_known_gap_names_are_missed) ... ok
+test_ordinary_text_is_not_flagged (tests.test_policy.Inspection.test_ordinary_text_is_not_flagged) ... ok
+test_blocked_content_and_uncleared_tenant (tests.test_policy.Policy.test_blocked_content_and_uncleared_tenant) ... ok
+test_fallback_never_widens_access (tests.test_policy.Policy.test_fallback_never_widens_access)
+Every call a provider receives is policy-compliant, whichever providers are failing. ... ok
+test_inspection_never_lowers_declared_class (tests.test_policy.Policy.test_inspection_never_lowers_declared_class) ... ok
+test_no_compliant_model_denies (tests.test_policy.Policy.test_no_compliant_model_denies) ... ok
+test_pii_redact_reroute_block (tests.test_policy.Policy.test_pii_redact_reroute_block) ... ok
+test_residency_excludes_us_only_provider (tests.test_policy.Policy.test_residency_excludes_us_only_provider) ... ok
+test_restricted_data_only_reaches_self_hosted (tests.test_policy.Policy.test_restricted_data_only_reaches_self_hosted) ... ok
+test_task_sets_quality_floor (tests.test_policy.Policy.test_task_sets_quality_floor) ... ok
+
+----------------------------------------------------------------------
+Ran 42 tests in 2.070s
+
+OK

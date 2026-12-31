@@ -1,0 +1,63 @@
+RouteWise walkthrough: mock providers, synthetic data, virtual time, fictional prices
+
+1. Policy-aware routing
+  The task sets a minimum quality tier; cost, latency and quality are then traded off.
+  classify a ticket                  200 nimbus-small(ok)  region=us class=internal 416 ms  $0.000031
+  compare options (needs tier 5)     200 nimbus-large(ok)  region=us class=internal 9639 ms  $0.010386
+    not eligible: nimbus-small=below_task_quality_tier, aurora-mini=below_task_quality_tier, harbor-secure=below_task_quality_tier
+
+2. Cache with tenant isolation
+  The same prompt is free for the same tenant and a miss for another tenant.
+  same prompt, same tenant           200 CACHE  region=us class=internal 5 ms  $0.000000
+  same prompt, other tenant          200 aurora-mini(ok)  region=us class=internal 336 ms  $0.000010
+
+3. EU residency
+  eu-claims may only use EU regions, so nimbus (US only) is never considered.
+  EU claims summary                  200 harbor-secure(ok)  region=eu class=internal 5410 ms  $0.000646
+
+4. Sensitive data
+  One detector, three tenant policies: redact, reroute or block.
+  retail: redact                     200 nimbus-small(ok)  region=us class=internal 1305 ms  $0.000187
+    provider received: 'Summarize the note from [EMAIL], SSN [SSN].'
+  claims: reroute to self-hosted     200 harbor-secure(ok)  region=eu class=restricted 4974 ms  $0.000724
+  marketing: block                   403 pii_not_allowed
+  credential in prompt               403 credential_in_prompt
+  prompt injection                   403 prompt_injection_suspected
+
+5. Outage, fallback and circuit breaker
+  nimbus hangs. Three timeouts open its circuit; later calls skip it.
+  draft 1                            200 nimbus-small(timeout) -> aurora-large(ok)  region=us class=internal 12037 ms  $0.005218
+  draft 2                            200 nimbus-small(timeout) -> aurora-large(ok)  region=us class=internal 11376 ms  $0.004882
+  draft 3                            200 nimbus-small(timeout) -> aurora-large(ok)  region=us class=internal 10149 ms  $0.004594
+  draft 4                            200 aurora-large(ok)  region=us class=internal 5063 ms  $0.004112
+  after recovery (probe)             200 nimbus-small(ok)  region=us class=internal 2431 ms  $0.000404
+
+6. Compliance beats availability
+  Restricted data may only use harbor. If harbor is down, the request fails.
+  restricted, harbor down            503 all_providers_failed  tried harbor-secure(error)
+
+7. A refusal is final
+  A provider rejection is not retried elsewhere, so fallback cannot shop for a yes.
+  rejected by aurora                 422 provider_rejected  tried aurora-large(rejected)
+
+8. Output check
+  The mock leaks a test card number; the gateway redacts it before returning or caching.
+  leaky answer                       200 aurora-mini(ok)  region=eu class=internal 367 ms  $0.000009
+    caller received: '[mock:aurora-mini] category=billing; confidence=high Card on file: [CARD].'
+
+9. Budget and rate limit
+  dev-sandbox has $0.02 a day, 6 requests a minute, and prefers quality.
+  summary 1                          200 nimbus-large(ok)  region=us class=internal 3045 ms  $0.002490
+  summary 2                          200 nimbus-large(ok)  region=us class=internal 3404 ms  $0.002460
+  summary 3                          200 nimbus-large(ok)  region=us class=internal 3495 ms  $0.002760
+  summary 4                          200 nimbus-large(ok)  region=us class=internal 3759 ms  $0.003060
+  tier-5 task, little budget left    429 budget_exceeded
+  summary 5                          200 nimbus-small(ok)  region=us class=internal 1340 ms  $0.000242
+  summary 6                          200 nimbus-small(ok)  region=us class=internal 1568 ms  $0.000214
+  summary 7                          429 rate_limited
+
+10. Audit trail
+  47 records, hash-chained. Prompts and users appear only as keyed pseudonyms.
+  chain intact                       True
+  after editing one record           False
+  after dropping the last record     True without a saved head, False with one

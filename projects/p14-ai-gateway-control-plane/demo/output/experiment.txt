@@ -1,0 +1,21 @@
+Simulated with fictional prices and latencies. Not a benchmark of any real model.
+
+A. Routing and caching: 600 synthetic requests, 17 denied by policy in every run
+
+                              USD/1k ans      p50 ms      p95 ms cache hit %   mean tier   success %
+quality first, no cache            2.869        3078        8933         0.0        4.89       100.0
+quality first + cache              2.058        1170        8476        36.2        4.89       100.0
+balanced, no cache                 1.251        1485        9334         0.0        3.05       100.0
+balanced + cache                   1.025         421        8878        36.2        3.05       100.0
+lowest cost + cache                1.022         386        8878        36.2        2.79       100.0
+lowest latency + cache             1.408         386        7950        36.2        3.09       100.0
+
+B. Provider 'nimbus' hangs for 200 requests (balanced routing, cache off); outage window only
+
+                               success %      failed   fell back      p50 ms      p95 ms  USD/1k ans
+no fallback, no breaker             42.3         112           0        6005       12005       1.093
+fallback only                       96.4           7         105        6387       18716       1.204
+fallback + circuit breaker          99.0           2          24        4676       11096         1.4
+
+Percentiles cover all requests that policy allowed, including failures. Mean tier is the configured
+model tier (1-5), not measured answer quality.

@@ -1,0 +1,23 @@
+# Inputs for `python -m app sizing`. All are ASSUMPTIONS to replace with measured values.
+requests_per_day = 1000000
+peak_to_average = 5
+avg_input_tokens = 1200
+avg_output_tokens = 300
+avg_latency_s = 3.0
+cache_hit_rate = 0.20
+in_flight_per_replica = 150      # must be load-tested; not measured in this project
+target_utilisation = 0.6
+spare_replicas = 2
+audit_bytes_per_event = 1500
+audit_events_per_request = 2
+audit_retention_days = 365
+
+# Share of provider calls by model. Mix A sends everything to one premium model.
+[mix.all_premium]
+nimbus-large = 1.0
+
+[mix.routed]
+nimbus-large = 0.15
+nimbus-small = 0.45
+aurora-mini = 0.25
+harbor-secure = 0.15

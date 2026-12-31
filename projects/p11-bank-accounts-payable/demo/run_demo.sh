@@ -2,6 +2,7 @@
 # p11 local demo: free, no Docker, no API keys. Runs the API in dev-auth mode with a local Ollama model.
 # Usage (from this project folder):  ./demo/run_demo.sh          # press Enter between steps
 #                                    DEMO_PAUSE=0 ./demo/run_demo.sh  # no pauses
+#                                    DEMO_PAUSE=0 DEMO_GAP=6 ...      # unattended, 6 s per step (for recording)
 # Needs: Ollama running with gemma4 pulled, jq, and the project .venv.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -12,7 +13,8 @@ export AUTH_MODE=dev LLM_PROVIDER=litellm LLM_MODEL=${LLM_MODEL:-gemma4} \
 unset OPA_URL VAULT_ADDR   # Python copy of the OPA rules; no Vault in the local demo
 rm -f "$AUDIT_LOG_PATH"
 
-step() { printf '\n\033[1;36m== %s ==\033[0m\n' "$1"; [ "$PAUSE" = 1 ] && read -rp "(Enter) " _ || true; }
+step() { [ "$PAUSE" = 0 ] && sleep "${DEMO_GAP:-0}"; printf '\n\033[1;36m== %s ==\033[0m\n' "$1"
+         [ "$PAUSE" = 1 ] && read -rp "(Enter) " _ || true; }
 as()   { local u=$1 r=$2; shift 2; curl -s -H "X-Dev-User: $u" -H "X-Dev-Roles: $r" "$@"; }
 code() { local u=$1 r=$2; shift 2; curl -s -o /dev/null -w '%{http_code}' -H "X-Dev-User: $u" -H "X-Dev-Roles: $r" "$@"; }
 
@@ -57,4 +59,5 @@ as fraud1 fraud_review "$API/invoices/$ID3/explain" | jq -r .explanation
 step "8. Audit trail: who did what and why, hash-chained"
 jq -c '{actor, action, case: .resource, decision, hash: .hash[0:12]}' "$AUDIT_LOG_PATH" 2>/dev/null || cat "$AUDIT_LOG_PATH"
 as auditor1 auditor "$API/audit/verify" | jq .
+[ "$PAUSE" = 0 ] && sleep "${DEMO_GAP:-0}"
 echo; echo "Demo finished."

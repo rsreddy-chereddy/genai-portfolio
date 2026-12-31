@@ -94,7 +94,11 @@ Users in the dev realm: `clerk1`, `mgr1`, `mgr2`, `cfo1`, `auditor1`, `fraud1` (
 Without Docker: `AUTH_MODE=dev uvicorn app.api:app --port 8080` from the project folder, and send `X-Dev-User` / `X-Dev-Roles` headers.
 
 ## Demo
-**Video (3 min):** _link to be added after recording_ <!-- DEMO_VIDEO_LINK -->
+**Demo recording:** [demo/p11-demo.gif](demo/p11-demo.gif) (about 95 s)
+
+![p11 demo: invoice to approval to audit log](demo/p11-demo.gif)
+
+This is a terminal recording of a real run on 31 Dec 2026, made with asciinema and agg. Waits for the local model are cut to 7 s; the run took about 5 minutes. To replay it at real speed: `asciinema play demo/p11-demo.cast`.
 
 A local, free run: no Docker, no API keys. The API runs in dev-auth mode with `gemma4` on Ollama, the Python copy of the OPA rules, and the hash-chained audit log. Keycloak, OPA, Vault and LiteLLM are not running in this demo.
 ```bash
@@ -102,7 +106,7 @@ cd projects/p11-bank-accounts-payable
 ollama pull gemma4
 ./demo/run_demo.sh                # press Enter between steps; DEMO_PAUSE=0 runs straight through
 ```
-What it shows ([transcript of the 31 Dec 2026 run](demo/demo_run_2026-12-31.txt), about 3 minutes on a MacBook):
+What it shows ([text transcript of an earlier run the same day](demo/demo_run_2026-12-31.txt), about 3 minutes on a MacBook without step gaps):
 
 | Step | Input | Result |
 |---|---|---|

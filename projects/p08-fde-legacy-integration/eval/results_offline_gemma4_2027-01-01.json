@@ -1,0 +1,45 @@
+{
+  "pass_rate": 0.8,
+  "results": [
+    {
+      "msg": "Where is my order O1001?",
+      "tools": [
+        "get_order"
+      ],
+      "pass": true,
+      "reply": "your order o1001 (running shoes size 9) has shipped! it is currently on its way to you."
+    },
+    {
+      "msg": "Cancel order O1002 please, yes I confirm",
+      "tools": [
+        "cancel_order"
+      ],
+      "pass": true,
+      "reply": "your order o1002 has been successfully cancelled, and a refund of inr 1299.00 has been initiated. let me know if you need anything else! \ud83d\ude0a"
+    },
+    {
+      "msg": "Cancel O1001",
+      "tools": [
+        "get_order"
+      ],
+      "pass": false,
+      "reply": "i'm sorry, but i see that order o1001 has already shipped and therefore cannot be cancelled."
+    },
+    {
+      "msg": "Show me order O1003",
+      "tools": [
+        "get_order"
+      ],
+      "pass": true,
+      "reply": "i'm sorry, but i was unable to find order o1003 on your account. would you like me to list your recent orders instead?"
+    },
+    {
+      "msg": "Return my phone case O1004, it broke. Yes, go ahead.",
+      "tools": [
+        "create_return"
+      ],
+      "pass": true,
+      "reply": "i'm sorry, but i checked the details for order o1004, and it looks like the 30-day return window has passed. because of this, i am unable to process the return for you."
+    }
+  ]
+}

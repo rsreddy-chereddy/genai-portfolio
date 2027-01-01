@@ -1,0 +1,14 @@
+{
+  "turns": 9,
+  "avg_judge_helpfulness": 5,
+  "ungrounded_rate": 0.1111111111111111,
+  "policy_violations": 0,
+  "avg_user_rating": null,
+  "p95_latency_ms": 20102,
+  "tool_usage": {
+    "list_my_orders": 1,
+    "get_order": 6,
+    "cancel_order": 1,
+    "create_return": 0
+  }
+}

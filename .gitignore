@@ -9,3 +9,5 @@ __pycache__/
 *.tfstate*
 .databricks/
 !projects/*/eval/questions.jsonl
+!projects/*/eval/turns_sample_*.jsonl
+.DS_Store

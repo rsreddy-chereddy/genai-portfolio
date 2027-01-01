@@ -3,7 +3,7 @@ FROM python:3.11-slim
 WORKDIR /srv
 ENV PYTHONUNBUFFERED=1 PORT=8080 SERVICE=agent
 COPY libs/aicommon /tmp/aicommon
-RUN pip install --no-cache-dir "/tmp/aicommon[all]"
+RUN pip install --no-cache-dir "/tmp/aicommon[openai,vertex]"
 COPY projects/p08-fde-legacy-integration/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY projects/p08-fde-legacy-integration/ .

@@ -45,8 +45,18 @@ class LegacyOMSAdapter:
         self.headers = {"X-LEGACY-KEY": key or os.getenv("LEGACY_KEY", "legacy-secret")}
         self.today = today
 
+    def _auth_headers(self) -> dict:
+        """On Cloud Run the legacy service is private: add a Google ID token for it (LEGACY_AUDIENCE = its URL)."""
+        audience = os.getenv("LEGACY_AUDIENCE")
+        if not audience:
+            return self.headers
+        import google.auth.transport.requests
+        from google.oauth2 import id_token
+        token = id_token.fetch_id_token(google.auth.transport.requests.Request(), audience)
+        return {**self.headers, "Authorization": f"Bearer {token}"}
+
     def _call(self, method: str, path: str, **params) -> dict:
-        r = self.client.request(method, path, params=params, headers=self.headers)
+        r = self.client.request(method, path, params=params, headers=self._auth_headers())
         r.raise_for_status()
         body = r.json()
         if "ERR" in body:                          # legacy returns errors as 200 + ERR
